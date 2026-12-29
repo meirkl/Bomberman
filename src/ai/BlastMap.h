@@ -32,6 +32,10 @@ struct BlastMap {
         }
     }
 
+    bool blocked(int i) const {
+        return i < 0 || cells[i].kind == Kind::Wall || cells[i].kind == Kind::Door;
+    }
+
     void forecast(int radius) {
         std::vector<int> pending;
         for (int i = 0; i < int(cells.size()); ++i)
@@ -47,22 +51,23 @@ struct BlastMap {
                 int i = origin;
                 for (int distance = 1; distance <= radius; ++distance) {
                     i = neighbor(i, dir);
-                    if (i < 0)
+                    if (blocked(i))
                         break;
                     auto& c = cells[i];
-                    if (c.kind == Kind::Wall || c.kind == Kind::Door)
-                        break;
                     if (c.kind == Kind::Bomb) {
                         c.ticks = std::min(time, c.ticks);
                         break;
                     }
+                    const bool hitsBox = c.kind == Kind::Box && time <= c.ticks;
                     if (time < c.ticks) {
+                        const bool tip = distance == radius || hitsBox || blocked(neighbor(i, dir));
+                        const auto segment =
+                            tip ? static_cast<ExplosionID>(dir)
+                                : (dir == UP || dir == DOWN ? VERTICAL_EXPLOSION : HORIZONTAL_EXPLOSION);
+                        c.shape = segment;
                         c.ticks = time;
-                        c.shape = distance == radius ? static_cast<ExplosionID>(dir)
-                                                     : (dir == UP || dir == DOWN ? VERTICAL_EXPLOSION
-                                                                                 : HORIZONTAL_EXPLOSION);
                     }
-                    if (c.kind == Kind::Box && c.ticks == time)
+                    if (hitsBox)
                         break;
                 }
             }
