@@ -76,6 +76,12 @@ ctest --test-dir .mac-build/headless --output-on-failure
 
 CMake requires SQLite 3 development headers and the library, included with the macOS SDK. For graphical builds outside the Mac launcher, provide SFML 2.6 with graphics, window, audio and system modules. Run the executable from `Bomberman/` so its relative asset paths and legacy score file resolve correctly.
 
+## Design diagrams
+
+The [v2.5 architecture](docs/architecture.md) and [class diagrams](docs/architecture.md#classes) show how the game is organized. Follow the sequence diagrams for the [game loop](docs/architecture.md#game-loop), [enemy movement](docs/architecture.md#enemy-movement) and [score saving](docs/architecture.md#score-saving).
+
+The [original Visual Studio class diagram](Bomberman/ClassDiagram.cd) is preserved for comparison.
+
 ## Source tour
 
 | Directory | Responsibility |
