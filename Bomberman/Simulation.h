@@ -16,8 +16,6 @@ class Simulation {
     Grid m_tiles;
     std::vector<std::unique_ptr<Enemies>> m_enemies;
     std::unique_ptr<Robot> m_robot;
-    Factory<DoorID, Door> m_doorFactory;
-    Factory<EnemyID, Enemies> m_enemyFactory;
     bool m_door = false, m_flood = false;
 
     void loadLevel();

@@ -44,7 +44,7 @@ void Simulation::createExit()
     for (auto& tile : m_tiles) if (tile.isEmpty()) options.push_back(&tile);
     if (options.empty()) return;
     auto tile = options[random(0,int(options.size())-1)];
-    tile->setObject(m_doorFactory.makeObject(DOOR, tile->getPosition()));
+    tile->setObject(std::make_unique<Door>(tile->getPosition()));
     m_door = true;
 }
 
@@ -56,7 +56,7 @@ void Simulation::floodWithEnemies()
     for (auto& tile : m_tiles) if (tile.isEmpty()) options.push_back(tile.getPosition());
     while (count-- && !options.empty()) {
         auto i = random(0,int(options.size())-1);
-        m_enemies.push_back(m_enemyFactory.makeObject(PONTAN, options[i]));
+        m_enemies.push_back(std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], m_session.stage));
         options[i] = options.back();
         options.pop_back();
     }
@@ -71,14 +71,6 @@ void Simulation::loadLevel()
 
 	m_enemies = std::move(level->enemies);
 
-	// Alternate pursuit and interception when a level has multiple hunters.
-	int hunters = 0;
-	for (auto& enemy : m_enemies) {
-		if (dynamic_cast<Altair*>(enemy.get()) && ++hunters % 2 == 0)
-			enemy->navigation.behavior = Behavior::Flank;
-		if (!dynamic_cast<Master*>(enemy.get()))
-			enemy->setSpeed(96.f + 12.f * (m_session.stage - 1));
-	}
 	m_tiles = std::move(level->tiles);
 
 
