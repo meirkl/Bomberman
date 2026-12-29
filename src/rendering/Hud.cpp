@@ -1,86 +1,167 @@
 #include "rendering/Hud.h"
+#include "app/Buttons.h"
+#include "gameplay/Brick.h"
+#include "gameplay/Door.h"
+#include "gameplay/Explosion.h"
 #include "infrastructure/ResourceManager.h"
 #include <format>
-GameInfo::GameInfo()
-    : m_stage("", ResourceManager::getResource().getGameFont(), 80u),
-      m_timer("", ResourceManager::getResource().getGameFont(), 80u),
-      m_score("", ResourceManager::getResource().getGameFont(), 80u),
-      m_enemies("", ResourceManager::getResource().getSideBarFont(), 40u),
-      m_powerUps("", ResourceManager::getResource().getSideBarFont(), 40u),
-      m_level("", ResourceManager::getResource().getGameFont(), 100u) {
-    m_stage.setFillColor(sf::Color(0, 51, 102));
-    m_stage.setOutlineThickness(2.f);
-    m_stage.setOutlineColor(sf::Color::Black);
-    m_timer.setFillColor(sf::Color(0, 51, 102));
-    m_timer.setOutlineThickness(2.f);
-    m_timer.setOutlineColor(sf::Color::Black);
-    m_score.setFillColor(sf::Color(0, 51, 102));
-    m_score.setOutlineThickness(2.f);
-    m_score.setOutlineColor(sf::Color::Black);
-    m_enemies.setFillColor(sf::Color(0, 51, 102));
-    m_powerUps.setFillColor(sf::Color(0, 51, 102));
+
+namespace {
+using C = sf::Color;
+using P = sf::Vector2f;
+using arcade::panel;
+const C ink(8, 15, 33), sky(163, 194, 238), white(246, 249, 255), gold(255, 207, 61),
+    coral(255, 83, 106), mint(78, 248, 208), edge(71, 96, 143);
+
+void canvas(sf::RenderTarget& t, const GameLayout& l) {
+    float height = t.getSize().y / l.scale;
+    t.setView(sf::View({0, (1000 - height) / 2, l.width, height}));
 }
 
-Hud::Hud() : m_timerIcon(ResourceManager::getResource().getTexture(SPRITE_SHEET), {0, 446, 50, 52}) {
-    for (auto& life : m_robotLivesSprite) {
-        life.setTexture(ResourceManager::getResource().getTexture(SPRITE_SHEET));
-        life.setTextureRect({50, 446, 45, 50});
-        life.setScale(1.5f, 1.5);
-    }
-
-    for (size_t i = 0; i < m_powerUpsSprites.size(); ++i) {
-        m_powerUpsSprites[i].first.setTexture(ResourceManager::getResource().getTexture(SPRITE_SHEET));
-        m_powerUpsSprites[i].first.setScale(3.f, 3.f);
-        m_powerUpsSprites[i].first.setTextureRect({static_cast<int>(i) * 48 + 24, 330, 24, 24});
-        m_powerUpsSprites[i].second.setTexture(ResourceManager::getResource().getTexture(SPRITE_SHEET));
-        m_powerUpsSprites[i].second.setScale(3.f, 3.f);
-        m_powerUpsSprites[i].second.setTextureRect({static_cast<int>(i) * 48, 330, 24, 24});
-    }
-    m_timerIcon.setScale(1.5f, 1.5f);
-}
-void Hud::draw(sf::RenderWindow& m_window, const Simulation& game) {
-    sf::View header({0.f, 0.f}, m_window.getView().getSize());
-    header.setViewport(sf::FloatRect(0.f, 0.f, 1.f, 1.f));
-    m_window.setView(header);
-
-    m_info.m_stage.setString("STAGE - " + std::to_string(game.state().stage));
-    m_info.m_stage.setPosition(m_window.getView().getCenter() - m_window.getView().getSize() / 2.f +
-                               sf::Vector2f(50.f, 0.f));
-    auto seconds = game.state().secondsLeft();
-    m_timerIcon.setPosition(m_window.getView().getCenter() -
-                            sf::Vector2f(230.f, m_window.getView().getSize().y / 2.f - 20.f));
-    m_info.m_timer.setString(std::format("{}:{:02}", seconds / 60, seconds % 60));
-    m_info.m_timer.setPosition(m_timerIcon.getPosition() + sf::Vector2f(100.f, -20.f));
-    m_info.m_score.setString("SCORE : " + std::to_string(game.state().score));
-    m_info.m_score.setPosition(m_info.m_timer.getPosition() + sf::Vector2f(500.f, 0.f));
-
-    m_window.draw(m_info.m_stage);
-    m_window.draw(m_timerIcon);
-    m_window.draw(m_info.m_timer);
-    m_window.draw(m_info.m_score);
-    sidebar(m_window, game);
+void card(sf::RenderTarget& t, sf::FloatRect r) {
+    panel(t, r, 15, edge, {37, 56, 95});
+    panel(t, {r.left + 2, r.top + 2, r.width - 4, r.height - 4}, 14, {28, 43, 76}, {15, 25, 51});
 }
 
-void Hud::sidebar(sf::RenderWindow& m_window, const Simulation& game) {
-    for (size_t i = 0; i < game.state().lives; ++i) {
-        m_robotLivesSprite[i].setPosition(-30 + m_window.getView().getSize().x / 3 + i * 70, -200.f);
-        m_window.draw(m_robotLivesSprite[i]);
+void box(sf::RenderTarget& t, sf::FloatRect r, C fill, float stroke = 0, C border = ink) {
+    sf::RectangleShape shape({r.width, r.height});
+    shape.setPosition(r.left, r.top);
+    shape.setFillColor(fill);
+    shape.setOutlineThickness(stroke);
+    shape.setOutlineColor(border);
+    t.draw(shape);
+}
+
+void dot(sf::RenderTarget& t, P p, float radius, C color) {
+    sf::CircleShape shape(radius, 20);
+    shape.setPosition(p - P(radius, radius));
+    shape.setFillColor(color);
+    shape.setOutlineThickness(2);
+    shape.setOutlineColor(ink);
+    t.draw(shape);
+}
+
+void sprite(sf::RenderTarget& t, sf::IntRect rect, P center, float height) {
+    sf::Sprite img(ResourceManager::getResource().getTexture(SPRITE_SHEET), rect);
+    img.setOrigin(rect.width / 2.f, rect.height / 2.f);
+    img.setPosition(center);
+    img.setScale(height / rect.height, height / rect.height);
+    t.draw(img);
+}
+} // namespace
+
+void Hud::minimap(sf::RenderTarget& t, const Simulation& game, const GameLayout& l) {
+    const auto map = l.map();
+    const float s = map.width / l.world.x, unit = Grid::side * s;
+    auto project = [&](P p) { return P(map.left, map.top) + p * s; };
+    box(t, map, ink, 2, edge);
+    terrain.clear();
+    for (const auto& tile : game.grid()) {
+        auto obj = tile.getObject();
+        if (!obj)
+            continue;
+        C c;
+        if (dynamic_cast<HardBrick*>(obj))
+            c = {71, 94, 132};
+        else if (dynamic_cast<SoftBrick*>(obj))
+            c = {149, 119, 98};
+        else if (dynamic_cast<Door*>(obj))
+            c = mint;
+        else if (dynamic_cast<PowerUps*>(obj))
+            c = {93, 184, 255};
+        else if (dynamic_cast<Explosion*>(obj))
+            c = {255, 128, 38};
+        else
+            c = white;
+        auto p = project(tile.getPosition());
+        for (auto offset : {P(0, 0), P(unit, 0), P(unit, unit), P(0, unit)})
+            terrain.append({p + offset, c});
     }
-    m_info.m_enemies.setString("REMAINING ENEMIES - " + std::to_string(game.enemies().size()));
-    m_info.m_enemies.setPosition(10 + m_window.getView().getSize().x / 4, -100.f);
+    t.draw(terrain);
+    auto [x, y, w, h] = l.camera;
+    box(t, {map.left + x * s, map.top + y * s, w * s, h * s}, {100, 171, 255, 26}, -2, sky);
+    for (const auto& e : game.enemies())
+        dot(t, project(e->collisionCenter()), 5, coral);
+    dot(t, project(game.player().collisionCenter()), 7, gold);
+}
 
-    m_info.m_powerUps.setString("POWERUPS :");
-    m_info.m_powerUps.setPosition(-20 + m_window.getView().getSize().x / 3, -40.f);
-
-    m_window.draw(m_info.m_enemies);
-    m_window.draw(m_info.m_powerUps);
-
-    for (size_t i = 0; i < m_powerUpsSprites.size(); ++i) {
-        m_powerUpsSprites[i].first.setPosition(60 + m_window.getView().getSize().x / 3,
-                                               static_cast<float>(i) * 96 + 20);
-        m_powerUpsSprites[i].second.setPosition(60 + m_window.getView().getSize().x / 3,
-                                                static_cast<float>(i) * 96 + 20);
-        m_window.draw(game.state().upgrades[i] ? m_powerUpsSprites[i].second
-                                               : m_powerUpsSprites[i].first);
+void Hud::draw(sf::RenderTarget& t, const Simulation& game, const GameLayout& l) {
+    canvas(t, l);
+    const auto& state = game.state();
+    auto text = [&](const sf::String& str, float x, float y, float size, C color = white,
+                    bool center = false) { arcade::label(t, l.scale, str, x, y, size, color, center); };
+    const float x = l.sidebar, a = l.left, w = x - a - 24;
+    const float top = 552 - l.viewport.height / l.scale / 2;
+    box(t, {a, top, w, 2 * (552 - top)}, C::Transparent, 3, edge);
+    float cy = top - 64;
+    card(t, {a, cy - 40, w, 80});
+    panel(t, {a + 2, cy - 38, 170, 76}, 14, {255, 228, 100}, {255, 169, 29});
+    text(std::format("STAGE {:02}", state.stage), a + 87, cy, 26, ink, true);
+    text("SCORE", a + 86 + w * .225f, cy - 16, 16, sky, true);
+    text(std::format("{:06}", state.score), a + 86 + w * .225f, cy + 13, 30, white, true);
+    int seconds = state.secondsLeft();
+    sprite(t, {0, 446, 50, 52}, {a + w * .60f - 55, cy}, 42);
+    text(std::format("{}:{:02}", seconds / 60, seconds % 60), a + w * .60f - 21, cy, 35,
+         seconds <= 30 ? coral : gold);
+    for (float frac : {.45f, .75f})
+        box(t, {a + w * frac, cy - 20, 2, 40}, edge);
+    for (int i = 0; i < 3; ++i) {
+        P p(a + w * .875f + (i - 1) * 50, cy);
+        if (size_t(i) < state.lives)
+            sprite(t, {50, 446, 45, 50}, p, 45);
+        else
+            dot(t, p, 9, edge);
     }
+
+    card(t, {x, 24, 328, 368});
+    text("STAGE MAP", x + 22, 58, 22);
+    for (int i = 0; i < 3; ++i)
+        panel(t, {x + 260 + 16 * i, 51, 10, 14}, 4, gold, {255, 160, 27});
+    minimap(t, game, l);
+    dot(t, {x + 30, 300}, 7, gold);
+    text("You", x + 47, 300, 19);
+    dot(t, {x + 149, 300}, 5, coral);
+    text(std::format("Enemies  {:02}", game.enemies().size()), x + 165, 300, 19);
+    box(t, {x + 20, 325, 288, 2}, edge);
+    text(game.enemies().empty() ? "Find the exit" : "Clear all enemies", x + 164, 357, 21,
+         game.enemies().empty() ? mint : sky, true);
+
+    card(t, {x, 410, 328, 326});
+    text("POWER-UPS", x + 22, 445, 22);
+    constexpr const char* names[] = {"Blast range", "Extra bomb", "Speed", "Brick pass"};
+    for (int i = 0; i < 4; ++i) {
+        bool active = state.upgrades[i];
+        float y = 502 + 62 * i;
+        panel(t, {x + 18, y - 26, 292, 52}, 7, ink, {13, 22, 45});
+        sprite(t, {48 * i + (active ? 0 : 24), 330, 24, 24}, {x + 48, y}, 36);
+        text(names[i], x + 82, y, 20, active ? white : sky);
+        box(t, {x + 282, y - 5, 10, 10}, active ? gold : edge);
+    }
+
+    card(t, {x, 754, 328, 222});
+    text("CONTROLS", x + 22, 789, 22);
+    auto key = [&](const char* binding, const char* action, float y) {
+        panel(t, {x + 22, y - 16, 88, 32}, 5, edge, {49, 69, 109});
+        text(binding, x + 66, y, 16, white, true);
+        text(action, x + 130, y, 20, sky);
+    };
+    key("ARROWS", "Move", 830);
+    key("X", "Drop bomb", 870);
+    key("SPACE", state.paused ? "Resume" : "Pause", 910);
+    key("ESC", "Menu", 950);
+    if (state.paused) {
+        box(t, {a, top, w, 2 * (552 - top)}, {4, 10, 24, 165});
+        card(t, {a + w / 2 - 206, 473, 412, 158});
+        text("PAUSED", a + w / 2, 530, 47, gold, true);
+        text("Press SPACE to resume", a + w / 2, 590, 21, white, true);
+    }
+}
+
+void Hud::title(sf::RenderWindow& t, const GameLayout& l, const std::string& message) {
+    t.clear({6, 12, 28});
+    canvas(t, l);
+    card(t, {l.width / 2 - 320, 415, 640, 170});
+    arcade::label(t, l.scale, message, l.width / 2, 500, 64, gold, true);
+    t.display();
+    sf::sleep(sf::seconds(2.f));
 }
