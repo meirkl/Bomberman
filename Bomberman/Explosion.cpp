@@ -28,7 +28,7 @@ void Explosion::playAnimation(const int direction)
 ////////////////////////////////////////////////////////////
 bool Explosion::isExpired() const
 {
-	return m_explosionClock.getElapsedTime().asSeconds() > 0.8f;
+	return m_ticks <= 0;
 }
 
 

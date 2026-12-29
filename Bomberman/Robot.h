@@ -35,7 +35,6 @@ public:
 	void collideWithDoor() override;
 	void cillideWithBomb(const Bomb& bomb) override;
 	void collideWithEnemy();
-	void resetTile() const;
 	void collideWithBombPower(BombPower& power);
 	void collideWithSkate(Skate& power);
 	void collideWithBombIncrease(BombIncrease& power);
@@ -43,8 +42,7 @@ public:
 	void collideWithClock(Clock& power) const;
 	void collideWithPotion(Potion& power);
 	void dropBomb();
-	void updateNumOfBombs(const int value);
-	int getNumOfBombs() const;
+	void returnBomb();
 	void explode() override;
 	bool isDead() override;
 	bool levelCompleted() const;

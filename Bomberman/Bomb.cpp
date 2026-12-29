@@ -9,8 +9,6 @@
 ////////////////////////////////////////////////////////////
 Bomb::Bomb(const sf::Vector2f& position)
 	: StaticObject(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,64,20,20 }, position)
-	, m_explosionClock{}
-	, m_explode{}
 {
 	thor::FrameAnimation wait;
 	addAnimationFrame(wait, { 0,64,20,20 }, 3);
@@ -26,30 +24,7 @@ void Bomb::playAnimation(const int direction)
 
 
 ////////////////////////////////////////////////////////////
-void Bomb::exlpode()
-{
-	m_explode = true;
-}
-
-
-////////////////////////////////////////////////////////////
-bool Bomb::exploded() const
-{
-	return m_explosionClock.getElapsedTime().asSeconds() > 3.f;
-
-}
-
-
-////////////////////////////////////////////////////////////
 bool Bomb::isExpired() const
 {
 	return false;
 }
-
-
-////////////////////////////////////////////////////////////
-sf::Time Bomb::getElapsedTime() const
-{
-	return m_explosionClock.getElapsedTime();
-}
-

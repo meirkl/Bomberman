@@ -38,7 +38,9 @@ protected:
 	////////////////////////////////////////////////////////////
 	// Member data
 	////////////////////////////////////////////////////////////
-	sf::Clock m_explosionClock;
+	int m_ticks = 24;
+public:
+	void tick() { --m_ticks; }
 };
 
 class CenterExplosion : public Explosion {

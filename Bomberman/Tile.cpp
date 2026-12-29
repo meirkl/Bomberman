@@ -79,6 +79,7 @@ void Tile::draw(sf::RenderWindow& window) const
 void Tile::update()
 {
 	if (m_staticObject) {
+		if (auto flame = dynamic_cast<Explosion*>(m_staticObject.get())) flame->tick();
 		if (!m_staticObject->isExpired()) {
 			m_staticObject->updateAnimation();
 		}

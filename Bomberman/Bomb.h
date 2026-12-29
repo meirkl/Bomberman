@@ -27,14 +27,9 @@ public:
 	///
 	////////////////////////////////////////////////////////////
 	void playAnimation(const int direction) override;
-	void exlpode();
-	bool exploded() const;
 	bool isExpired() const override;
-	sf::Time getElapsedTime() const;
+	int tick() { return --m_ticks; }
+	int remaining() const { return m_ticks; }
 private:
-	////////////////////////////////////////////////////////////
-	// Member data
-	////////////////////////////////////////////////////////////
-	sf::Clock m_explosionClock; ///<
-	bool m_explode; ///<
+	int m_ticks = 90;
 };

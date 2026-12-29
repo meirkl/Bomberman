@@ -6,6 +6,7 @@
 #include "Robot.h"
 #include "Dispatcher.h"
 #include "Tile.h"
+#include "BlastMap.h"
 #include "Explosion.h"
 #include "Executable.h"
 
@@ -180,17 +181,6 @@ private:
 	void explodeBombs();
 
 	////////////////////////////////////////////////////////////
-	/// \brief Spreads the bomb explosion
-	///
-	/// Iterates over the tile adjacent
-	///
-	/// \param tile The tile to start from
-	/// \param direction The explosion direction
-	///
-	////////////////////////////////////////////////////////////
-	void spreadExplosion(std::shared_ptr<Tile>&& tile, const Direction direction);
-
-	////////////////////////////////////////////////////////////
 	/// \brief Remove expired objects
 	///
 	/// \param vector - collection of objects
@@ -240,6 +230,7 @@ private:
 	////////////////////////////////////////////////////////////
 	// Member data
 	////////////////////////////////////////////////////////////
+	BlastMap m_blast;
 	sf::View m_view; ///< Game view
 	std::vector<std::vector<std::shared_ptr<Tile>>> m_tiles; ///< Game static object matrix
 	std::vector<std::unique_ptr<Enemies>> m_enemies; ///< Game enemies

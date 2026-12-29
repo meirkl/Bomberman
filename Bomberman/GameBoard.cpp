@@ -126,8 +126,8 @@ void GameBoard::run()
 			}
 			moveRobot();
 			setCenter();
-			moveEnemies();
 			explodeBombs();
+			moveEnemies();
 			garbageCollector(m_enemies);
 			updateAnimations();
 			display();
@@ -180,6 +180,7 @@ void GameBoard::loadLevel()
 	m_centerOfView = sf::Vector2f(m_window.getSize() / 2u);
 	m_centerOfView.y += 13.f * SCALE;
 
+	setPlayersTile(m_robot);
 	setCenter();
 	m_timer.restart(sf::seconds(4.f * 60.f));
 	m_flood = false;
@@ -221,7 +222,7 @@ bool GameBoard::processGameEvents()
 					m_robotLives = 3;
 					return false;
 				}
-				if (event.key.code == sf::Keyboard::X) m_robot->dropBomb();
+				if (!m_pause && event.key.code == sf::Keyboard::X) m_robot->dropBomb();
 				else if (event.key.code == sf::Keyboard::Up
 					|| event.key.code == sf::Keyboard::Down
 					|| event.key.code == sf::Keyboard::Right
@@ -457,39 +458,33 @@ void GameBoard::displayMiniMap()
 ////////////////////////////////////////////////////////////
 void GameBoard::explodeBombs()
 {
-	for (size_t i = 0; i < m_tiles.size(); ++i) {
-		for (size_t j = 0; j < m_tiles.front().size(); ++j) {
-			auto bomb = dynamic_cast<Bomb*>(m_tiles[i][j]->getObject());
-			if (bomb && bomb->exploded()) {
-				m_robot->updateNumOfBombs(m_robot->getNumOfBombs());
-				auto psition = bomb->getPosition();
-				m_tiles[i][j]->setObject(m_explosionFactory.makeObject(CENTER_EXPLOSION, psition));
-				for (const auto& v : m_tiles[i][j]->m_adjacencyList) {
-					spreadExplosion(v.second.lock(), v.first);
-				}
-				return;
+	using Kind = BlastMap::Kind;
+	m_blast.width = int(m_tiles.front().size());
+	m_blast.cells.clear();
+	for (const auto& row : m_tiles) {
+		for (const auto& tile : row) {
+			auto obj = tile->getObject();
+			BlastMap::Cell cell;
+			if (auto bomb = dynamic_cast<Bomb*>(obj)) {
+				cell.kind = Kind::Bomb;
+				cell.ticks = bomb->tick();
 			}
+			else if (dynamic_cast<HardBrick*>(obj)) cell.kind = Kind::Wall;
+			else if (dynamic_cast<SoftBrick*>(obj)) cell.kind = Kind::Box;
+			else if (dynamic_cast<Door*>(obj)) cell.kind = Kind::Door;
+			else if (dynamic_cast<Explosion*>(obj)) cell.kind = Kind::Flame;
+			else if (obj) cell.kind = Kind::Pickup;
+			m_blast.cells.push_back(cell);
 		}
 	}
-}
-
-
-////////////////////////////////////////////////////////////
-void GameBoard::spreadExplosion(std::shared_ptr<Tile>&& tile, const Direction direction)
-{
-	auto id = direction == UP || direction == DOWN ? VERTICAL_EXPLOSION : HORIZONTAL_EXPLOSION;
-	for (size_t i = 0; i < m_robot->getBombRadius(); ++i) {
-		if (i == m_robot->getBombRadius() - 1) {
-			tile->setObject(m_explosionFactory.makeObject(static_cast<ExplosionID>(direction), tile->getPosition()));
-			break;
-		}
-		auto it = tile->m_adjacencyList.find(direction);
-		if (it != tile->m_adjacencyList.end()) {
-			auto hardBlock = dynamic_cast<HardBrick*>(tile->getObject());
-			if (hardBlock) break;
-			tile->setObject(m_explosionFactory.makeObject(id, tile->getPosition()));
-			tile = tile->m_adjacencyList[direction].lock();
-		}
+	m_blast.forecast(int(m_robot->getBombRadius()));
+	for (int i = 0; i < int(m_blast.cells.size()); ++i) {
+		auto& cell = m_blast.cells[i];
+		if (cell.ticks != 0) continue;
+		auto& tile = m_tiles[i / m_blast.width][i % m_blast.width];
+		if (cell.kind == Kind::Bomb) m_robot->returnBomb();
+		tile->setObject(m_explosionFactory.makeObject(cell.shape, tile->getPosition()));
+		cell.kind = Kind::Flame;
 	}
 }
 

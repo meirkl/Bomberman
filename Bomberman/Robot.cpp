@@ -117,13 +117,6 @@ void Robot::collideWithEnemy()
 
 
 ////////////////////////////////////////////////////////////
-void Robot::resetTile() const
-{
-	m_tile.lock()->m_staticObject = nullptr;
-}
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithBombPower(BombPower& power)
 {
 	if (!power.isExpired()) {
@@ -131,7 +124,6 @@ void Robot::collideWithBombPower(BombPower& power)
 		power.givePower();
 		++m_bombRadius;
 		GameBoard::m_powerUpsSprites[0].first = true;
-		resetTile();
 	}
 }
 
@@ -144,7 +136,6 @@ void Robot::collideWithSkate(Skate& power)
 		power.givePower();
 		m_speed += 10.f;
 		GameBoard::m_powerUpsSprites[2].first = true;
-		resetTile();
 	}
 }
 
@@ -158,7 +149,6 @@ void Robot::collideWithBombIncrease(BombIncrease& power)
 		++m_numOfBombs;
 		++m_bombStack;
 		GameBoard::m_powerUpsSprites[1].first = true;
-		resetTile();
 	}
 }
 
@@ -171,7 +161,6 @@ void Robot::collideWithHeart(Heart& power) const
 		power.givePower();
 		if (GameBoard::m_robotLives < 3)
 			++GameBoard::m_robotLives;
-		resetTile();
 	}
 }
 
@@ -184,7 +173,6 @@ void Robot::collideWithClock(Clock& power) const
 		power.givePower();
 		if (GameBoard::m_timer.isRunning())
 			GameBoard::m_timer.restart(sf::seconds(4 * 60.f));
-		resetTile();
 	}
 }
 
@@ -196,7 +184,6 @@ void Robot::collideWithPotion(Potion& power)
 		power.givePower();
 		m_potion = true;
 		GameBoard::m_powerUpsSprites[3].first = true;
-		resetTile();
 	}
 }
 
@@ -204,25 +191,19 @@ void Robot::collideWithPotion(Potion& power)
 ////////////////////////////////////////////////////////////
 void Robot::dropBomb()
 {
-	if (m_bombStack) {
+	auto tile = m_tile.lock();
+	if (m_canMove && m_bombStack && tile && tile->isEmpty()) {
 		Factory<BombID, Bomb> factory;
-		m_tile.lock()->setObject(factory.makeObject(BOMB, m_tile.lock()->getPosition()));
+		tile->setObject(factory.makeObject(BOMB, tile->getPosition()));
 		m_bombStack -= 1;
 	}
 }
 
 
 ////////////////////////////////////////////////////////////
-void Robot::updateNumOfBombs(const int value)
+void Robot::returnBomb()
 {
-	m_bombStack += value;
-}
-
-
-////////////////////////////////////////////////////////////
-int Robot::getNumOfBombs() const
-{
-	return m_numOfBombs;
+	if (m_bombStack < m_numOfBombs) ++m_bombStack;
 }
 
 
