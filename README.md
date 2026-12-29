@@ -4,6 +4,8 @@
 
 Double-click **Play Bomberman.command**. The launcher builds with C++23, runs the tests, and starts the game. A fresh build needs Xcode command line tools with C++23 support and internet access for SFML 2.6.2. If CMake 3.22 or newer is missing, the script uses Python 3 and pip to install CMake into the ignored `.mac-build` directory. The v2.0 game has no Thor dependency.
 
+The game opens in a resizable macOS window. Use the native red, yellow and green buttons to close, minimize or expand it.
+
 Choose **Play** with the mouse or use ↑/↓ or W/S and Enter. Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
 
 The stage map marks you in gold and enemies in red. The light frame shows the visible part of the level. Collected power-ups light up in the sidebar. The timer turns red for the final 30 seconds.
@@ -27,6 +29,7 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 | v2.0 | Organized source tree, separate HUD and debug rendering, campaign tests and death handling |
 | v2.1 | Responsive main menu with live text, animated selection and keyboard controls |
 | v2.2 | Square tiles, smooth bounded camera, responsive HUD and live stage map |
+| v2.2.1 | Native macOS window controls and resize handling |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 

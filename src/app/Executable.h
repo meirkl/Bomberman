@@ -1,5 +1,6 @@
 #pragma once
 #include "app/Buttons.h"
+#include <functional>
 
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
@@ -27,7 +28,7 @@ class Executable {
     /// \brief Keeps the window open to display information
     ///
     ////////////////////////////////////////////////////////////
-    void waitForUserClick();
+    void showUntilBack(const std::function<void(sf::Vector2f)>& draw);
 
   protected:
     sf::RenderWindow& m_window; ///< Display window

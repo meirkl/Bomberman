@@ -26,10 +26,22 @@ void Executable::drawBack() {
     m_window.setView(previous);
 }
 
-void Executable::waitForUserClick() {
+void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw) {
     while (m_window.isOpen()) {
+        sf::Vector2f size(m_window.getSize());
+        m_window.setView(sf::View(sf::FloatRect({0, 0}, size)));
+        m_background.setScale(size.x / m_background.getLocalBounds().width,
+                              size.y / m_background.getLocalBounds().height);
+        m_window.clear();
+        m_window.draw(m_background);
+        draw(size);
+        drawBack();
+        m_window.display();
+
         sf::Event event;
         while (m_window.waitEvent(event)) {
+            if (event.type == sf::Event::Resized)
+                break;
             switch (event.type) {
             case sf::Event::Closed:
                 m_window.close();
@@ -65,33 +77,20 @@ std::string HighScore::getFileInfo() const {
 void HighScore::run() {
     sf::Text text(getFileInfo(), ResourceManager::getResource().getScoreFont());
     text.setCharacterSize(25u);
-    text.setPosition(30.f, backBounds().top + backBounds().height + 18.f);
-    m_background.setScale(m_window.getView().getSize().x / m_background.getLocalBounds().width,
-                          m_window.getView().getSize().y / m_background.getLocalBounds().height);
-    m_window.clear();
-    m_window.draw(m_background);
-    drawBack();
-    m_window.draw(text);
-    m_window.display();
-
-    waitForUserClick();
+    showUntilBack([&](sf::Vector2f) {
+        text.setPosition(30.f, backBounds().top + backBounds().height + 18.f);
+        m_window.draw(text);
+    });
 }
 
 Instructions::Instructions(sf::RenderWindow& window)
     : Executable(window), m_info(ResourceManager::getResource().getTexture("instructions")) {}
 
 void Instructions::run() {
-    m_background.setScale(m_window.getView().getSize().x / m_background.getLocalBounds().width,
-                          m_window.getView().getSize().y / m_background.getLocalBounds().height);
-    auto size = m_window.getDefaultView().getSize();
-    float factor = std::min(size.x / 1920.f, size.y / 1000.f);
-    m_info.setScale(factor, factor);
-    m_info.setPosition((size.x - 1920 * factor) / 2, (size.y - 1000 * factor) / 2);
-    m_window.clear();
-    m_window.draw(m_background);
-    m_window.draw(m_info);
-    drawBack();
-    m_window.display();
-
-    waitForUserClick();
+    showUntilBack([&](sf::Vector2f size) {
+        float factor = std::min(size.x / 1920.f, size.y / 1000.f);
+        m_info.setScale(factor, factor);
+        m_info.setPosition((size.x - 1920 * factor) / 2, (size.y - 1000 * factor) / 2);
+        m_window.draw(m_info);
+    });
 }

@@ -2,8 +2,16 @@
 #include "app/GameBoard.h"
 #include "infrastructure/ResourceManager.h"
 
+namespace {
+sf::VideoMode initialSize() {
+    auto desktop = sf::VideoMode::getDesktopMode();
+    auto height = std::min(desktop.height * 4 / 5, desktop.width / 2);
+    return {height * 8 / 5, height};
+}
+} // namespace
+
 Menu::Menu()
-    : window(sf::VideoMode::getDesktopMode(), "Bomberman", sf::Style::Fullscreen),
+    : window(initialSize(), "Bomberman", sf::Style::Default),
       layout(window.getSize().x, window.getSize().y),
       background(ResourceManager::getResource().getTexture("menu_background")) {
     window.setVerticalSyncEnabled(true);
@@ -15,6 +23,7 @@ Menu& Menu::getInstance() {
 }
 
 void Menu::show() {
+    layout = MenuLayout(window.getSize().x, window.getSize().y);
     window.clear({6, 12, 28});
     sf::View view({0, 0, layout.width, 1000});
     float height = 1000 * layout.scale / window.getSize().y;
@@ -49,7 +58,7 @@ void Menu::activate() {
                 window.close();
                 return;
             }
-            if (e.type == sf::Event::LostFocus)
+            if (e.type == sf::Event::LostFocus || e.type == sf::Event::Resized)
                 pressed = -1;
             if (e.type == sf::Event::KeyPressed) {
                 pressed = -1;
@@ -100,7 +109,6 @@ void Menu::activate() {
 void Menu::performAction(int index) {
     auto& resources = ResourceManager::getResource();
     resources.playSound("click");
-    window.setView(window.getDefaultView());
     switch (index) {
     case arcade::Play:
         GameBoard(window).run();
@@ -115,9 +123,5 @@ void Menu::performAction(int index) {
         window.close();
         return;
     }
-    if (window.isOpen()) {
-        resources.stopSound("music");
-        window.setView(window.getDefaultView());
-        window.setMouseCursorVisible(true);
-    }
+    resources.stopSound("music");
 }
