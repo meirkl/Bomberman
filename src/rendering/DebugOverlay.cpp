@@ -66,7 +66,7 @@ void drawDebug(sf::RenderWindow& m_window, const Simulation& game, float m_fps) 
             box({p.x - 8, p.y - 8, 16, 16}, gold);
         }
     }
-    m_window.setView(m_window.getDefaultView());
+    m_window.setView(sf::View(sf::FloatRect({0, 0}, sf::Vector2f(m_window.getSize()))));
     std::string stats = "F3 / D    " + std::to_string(int(m_fps + .5f)) + " FPS    " +
                         std::to_string(int(1000.f / std::max(1.f, m_fps))) + " ms    " +
                         std::to_string(game.enemies().size()) + " enemies    " + std::to_string(bombs) +

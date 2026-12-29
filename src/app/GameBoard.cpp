@@ -7,8 +7,6 @@
 
 GameBoard::GameBoard(sf::RenderWindow& window) : Executable(window), layout(makeLayout()) {
     loadLevel();
-    m_window.setView(m_window.getDefaultView());
-    m_window.setMouseCursorVisible(false);
 }
 
 void GameBoard::run() {
@@ -75,6 +73,12 @@ bool GameBoard::processGameEvents() {
         if (e.type == sf::Event::Closed) {
             m_window.close();
             return false;
+        }
+        if (e.type == sf::Event::Resized && e.size.width && e.size.height) {
+            layout = makeLayout();
+            layout.follow(game.player().collisionCenter(), true);
+            if (game.state().paused)
+                display();
         }
         if (e.type == sf::Event::LostFocus)
             input = {};
