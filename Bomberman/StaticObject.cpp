@@ -1,12 +1,7 @@
 ////////////////////////////////////////////////////////////
 // Headers
-////////////////////////////////////////////////////////////
 #include "StaticObject.h"
-
-////////////////////////////////////////////////////////////
-StaticObject::StaticObject(const sf::Texture& texture, const sf::IntRect& rectangle, const sf::Vector2f& position)
-	: GameObject(texture, rectangle, position)
+StaticObject::StaticObject(const sf::IntRect& rectangle, const sf::Vector2f& position)
+	: GameObject(rectangle, position)
 {
-	setScale(SCALE, SCALE);
 }
-

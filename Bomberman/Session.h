@@ -10,6 +10,8 @@ struct Session {
     std::size_t stage = 1, lives = 3, score = 0;
     std::array<bool,4> upgrades{};
     bool paused = false;
+    bool collected = false, detonated = false;
+    unsigned ticks = 0;
     int remaining = stageTicks;
 
     void beginStage() {
@@ -18,6 +20,8 @@ struct Session {
     }
     bool advance() {
         if (paused) return false;
+        ++ticks;
+        collected = detonated = false;
         if (remaining > 0) --remaining;
         return true;
     }

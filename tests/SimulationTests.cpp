@@ -1,0 +1,49 @@
+#include "Simulation.h"
+#include "Collision.h"
+#include <cassert>
+#include <iostream>
+
+int main() {
+    for (size_t stage : {1,2,3}) {
+        Simulation game(stage);
+        assert(game.state().stage == stage);
+        assert(game.grid().width()==35 && game.grid().height() > 0);
+        assert(!game.enemies().empty());
+        assert(game.grid().index({-1,10}) == -1);
+        assert(game.grid().index({2100,0}) == -1);
+        int cell = game.grid().index(game.player().collisionCenter());
+        game.step({STAND,true});
+        assert(game.blasts().cells.at(cell).ticks == 89);
+        game.pause(true);
+        for (int n=0;n<100;n++) game.step({RIGHT,true});
+        assert(game.blasts().cells.at(cell).ticks == 89 && game.state().ticks == 1);
+        game.pause(false);
+        for (int n=0;n<89;n++) game.step();
+        assert(game.state().detonated);
+        assert(game.blasts().cells.at(cell).kind == BlastMap::Kind::Flame);
+        game.step();
+        assert(game.player().dying());
+        game.pause(true);
+        auto death = game.player().dying();
+        for (int n=0;n<90;n++) game.step();
+        assert(game.player().dying() == death);
+        game.pause(false);
+        Outcome result{};
+        for (int i=0;i<death;i++) result=game.step();
+        assert(result==Outcome::Restarted && game.state().lives==2);
+        assert(game.player().protectedNow());
+    }
+    Simulation fresh;
+    assert(fresh.state().stage==1 && fresh.state().lives==3);
+    Session s;
+    Robot r({0,0},s);
+    BombPower p({0,0});
+    collect(r,p);
+    collect(r,p);
+    assert(r.getBombRadius()==2 && s.upgrades[0]);
+    Grid grid(1);
+    grid.append(std::make_unique<Explosion>(DOWN_EXPLOSION,sf::Vector2f{}));
+    resolveContacts(grid,r);
+    assert(r.dying()==60);
+    std::cout << "Three stages, bombs, pause, respawn, pickups and collision passed\n";
+}

@@ -1,42 +1,18 @@
 #pragma once
-////////////////////////////////////////////////////////////
 // Headers
-////////////////////////////////////////////////////////////
 #include "DynamicObject.h"
 #include "Utilities.h"
 #include "SmartMove.h"
 #include "Robot.h"
 #include "SmartEnemy.h"
-
-////////////////////////////////////////////////////////////
-/// \brief The game enemies 
-///
-////////////////////////////////////////////////////////////
 class Enemies : public DynamicObject {
 public:
-	////////////////////////////////////////////////////////////
-	/// \brief Constructor
-	///
-	/// Sets the enemies texture size and position
-	///
-	////////////////////////////////////////////////////////////
-	Enemies(const sf::Texture& texture, const sf::IntRect& rectangle, const sf::Vector2f& position);
-
-	////////////////////////////////////////////////////////////
-	/// \brief Destructor
-	///
-	////////////////////////////////////////////////////////////
+	Enemies(const sf::IntRect& rectangle, const sf::Vector2f& position);
 	virtual ~Enemies() = default;
 
-	////////////////////////////////////////////////////////////
-	/// \brief Plays the object animation 
-	///
-	/// \param direction - the key of the direction
-	///
-	////////////////////////////////////////////////////////////
-	void playAnimation(const int direction) override;
-
 	SmartMove navigation;
+	Direction facing() const { return m_direction; }
+	bool injured() const { return m_immunity > 66; }
 	void steer(const sf::Vector2f& delta);
 	void tryToMove(const sf::Vector2f& offset) override;
 	void collideWithBrick() override;
@@ -47,10 +23,7 @@ public:
 	size_t getScore() const;
 	void explode() override;
 protected:
-
-	////////////////////////////////////////////////////////////
 	// Member data
-	////////////////////////////////////////////////////////////
 	Direction m_direction;
 	int m_directionTicks = 120;
 	int m_immunity = 0;
@@ -63,12 +36,12 @@ public:
 	explicit Barom(const sf::Vector2f& position);
 };
 
-class Onil : public Enemies { 
+class Onil : public Enemies {
 public:
 	explicit Onil(const sf::Vector2f& position);
 };
 
-class Minvo : public Enemies { 
+class Minvo : public Enemies {
 public:
 	explicit Minvo(const sf::Vector2f& position);
 };
@@ -88,10 +61,7 @@ public:
 	explicit Master(const sf::Vector2f& position);
 	void explode() override;
 private:
-
-	////////////////////////////////////////////////////////////
 	// Member data
-	////////////////////////////////////////////////////////////
 
 	size_t m_lives;
 };

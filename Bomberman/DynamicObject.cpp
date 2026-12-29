@@ -1,52 +1,31 @@
 ////////////////////////////////////////////////////////////
 // Headers
-////////////////////////////////////////////////////////////
 #include "DynamicObject.h"
-
-////////////////////////////////////////////////////////////
-DynamicObject::DynamicObject(const sf::Texture& texture, const sf::IntRect& rectangle, const sf::Vector2f& position)
-	: GameObject(texture, rectangle, position)
+DynamicObject::DynamicObject(const sf::IntRect& rectangle, const sf::Vector2f& position)
+	: GameObject(rectangle, position)
 	, m_speed{ 120.f }
 	, m_previousPosition{ position }
 	, m_explode(false)
 {
-	setScale(SCALE, SCALE);
 }
-
-
-////////////////////////////////////////////////////////////
 float DynamicObject::getSpped()
 {
 	return m_speed;
 }
-
-
-////////////////////////////////////////////////////////////
 void DynamicObject::setSpeed(float speed)
 {
 	m_speed = speed;
 }
-
-
-////////////////////////////////////////////////////////////
 sf::Vector2f DynamicObject::getPreviousPosition() const
 {
 	return m_previousPosition;
 }
-
-
-////////////////////////////////////////////////////////////
 sf::FloatRect DynamicObject::getGlobalBounds() const
 {
-	return getTransform().transformRect({
-		getLocalBounds().left + 3
-		, getLocalBounds().top + 10
-		, getLocalBounds().width - 5
-		, getLocalBounds().height - 15 });
+	const auto p = getPosition();
+	const auto r = getTextureRect();
+	return { p.x + 3*SCALE, p.y + 10*SCALE, (r.width-5)*SCALE, (r.height-15)*SCALE };
 }
-
-
-////////////////////////////////////////////////////////////
 sf::Vector2f DynamicObject::collisionCenter() const
 {
 	const auto bounds = getGlobalBounds();

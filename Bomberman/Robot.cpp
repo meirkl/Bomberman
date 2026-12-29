@@ -1,18 +1,11 @@
 ////////////////////////////////////////////////////////////
 // Headers
-////////////////////////////////////////////////////////////
 #include "Robot.h"
-#include "ResourceManager.h"
 #include "Utilities.h"
 #include "Bomb.h"
 #include "Factory.h"
-
-
-#include <Thor/Animations/FrameAnimation.hpp>
-
-////////////////////////////////////////////////////////////
 Robot::Robot(const sf::Vector2f& position, Session& session)
-	: DynamicObject(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 80,0,20,30 }, position)
+	: DynamicObject({ 80,0,20,30 }, position)
 	, m_session(session)
 	, m_canMove(true)
 	, m_direction(STAND)
@@ -23,47 +16,8 @@ Robot::Robot(const sf::Vector2f& position, Session& session)
 	, m_levelCompleted(false)
 	, m_potion(false)
 {
-	thor::FrameAnimation stand;
-	addAnimationFrame(stand, { 80,0,20,30 }, 1);
-	m_animator.addAnimation("stand", stand, sf::seconds(0.8f));
 
-	thor::FrameAnimation moveRight;
-	addAnimationFrame(moveRight, { 180,0,20,30 }, 3);
-	m_animator.addAnimation("moveRight", moveRight, sf::seconds(0.8f));
-
-	thor::FrameAnimation moveLeft;
-	addAnimationFrame(moveLeft, { 0,0,20,30 }, 3);
-	m_animator.addAnimation("moveLeft", moveLeft, sf::seconds(0.8f));
-
-	thor::FrameAnimation moveUp;
-	addAnimationFrame(moveUp, { 120,0,20,30 }, 3);
-	m_animator.addAnimation("moveUp", moveUp, sf::seconds(0.8f));
-
-	thor::FrameAnimation moveDown;
-	addAnimationFrame(moveDown, { 60,0,20,30 }, 3);
-	m_animator.addAnimation("moveDown", moveDown, sf::seconds(0.8f));
-
-	thor::FrameAnimation explode;
-	addAnimationFrame(explode, { 0,30,20,30 }, 7);
-	m_animator.addAnimation("explode", explode, sf::seconds(0.8f));
 }
-
-
-////////////////////////////////////////////////////////////
-void Robot::playAnimation(const int direction)
-{
-	switch (direction) {
-		case UP: m_animator.playAnimation("moveUp", true); break;
-		case DOWN: m_animator.playAnimation("moveDown", true); break;
-		case RIGHT: m_animator.playAnimation("moveRight", true); break;
-		case LEFT: m_animator.playAnimation("moveLeft", true); break;
-		case STAND: m_animator.playAnimation("stand"); break;
-		default:;
-	}
-}
-
-
-////////////////////////////////////////////////////////////
 void Robot::tryToMove(const sf::Vector2f& offset)
 {
 	if (protectedNow()) --m_shieldTicks;
@@ -72,124 +26,87 @@ void Robot::tryToMove(const sf::Vector2f& offset)
 		move(offset);
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithBrick()
 {
 	setPosition(m_previousPosition);
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithSoftBrick()
 {
 	if (!m_potion) setPosition(m_previousPosition);
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithHardBrick()
 {
 	setPosition(m_previousPosition);
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithDoor()
 {
 	m_levelCompleted = true;
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::cillideWithBomb(const Bomb& bomb)
 {
 	//if (m_tile.lock()->m_rect.contains(bomb.getPosition()) && bomb.getElapsedTime().asSeconds() < 2.f) return;
 	//if (bomb.getElapsedTime().asSeconds() > 1.f)
 	//	collideWithBrick();
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithEnemy()
 {
 	explode();
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithBombPower(BombPower& power)
 {
 	if (!power.isExpired()) {
-		ResourceManager::getResource().playSound("coin");
+		m_session.collected = true;
 		power.givePower();
 		++m_bombRadius;
 		m_session.upgrades[0] = true;
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithSkate(Skate& power)
 {
 	if (!power.isExpired()) {
-		ResourceManager::getResource().playSound("coin");
+		m_session.collected = true;
 		power.givePower();
 		m_speed += 10.f;
 		m_session.upgrades[2] = true;
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithBombIncrease(BombIncrease& power)
 {
 	if (!power.isExpired()) {
-		ResourceManager::getResource().playSound("coin");
+		m_session.collected = true;
 		power.givePower();
 		++m_numOfBombs;
 		++m_bombStack;
 		m_session.upgrades[1] = true;
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithHeart(Heart& power) const
 {
 	if (!power.isExpired()) {
-		ResourceManager::getResource().playSound("coin");
+		m_session.collected = true;
 		power.givePower();
 		if (m_session.lives < 3)
 			++m_session.lives;
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::collideWithClock(Clock& power) const
 {
 	if (!power.isExpired()) {
-		ResourceManager::getResource().playSound("coin");
+		m_session.collected = true;
 		power.givePower();
 		m_session.remaining = Session::stageTicks;
 	}
 }
 
-
 void Robot::collideWithPotion(Potion& power)
 {
 	if (!power.isExpired()) {
-		ResourceManager::getResource().playSound("coin");
+		m_session.collected = true;
 		power.givePower();
 		m_potion = true;
 		m_session.upgrades[3] = true;
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::dropBomb(Tile* tile)
 {
 	if (m_canMove && m_bombStack && tile && tile->isEmpty()) {
@@ -198,27 +115,18 @@ void Robot::dropBomb(Tile* tile)
 		m_bombStack -= 1;
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::returnBomb()
 {
 	if (m_bombStack < m_numOfBombs) ++m_bombStack;
 }
-
-
-////////////////////////////////////////////////////////////
 void Robot::explode()
 {
 	if (!m_hit && !protectedNow()) {
-		m_animator.playAnimation("explode", true);
 		m_deathTicks = 60;
 		m_hit = true;
 		m_canMove = false;
 	}
 }
-
-////////////////////////////////////////////////////////////
 bool Robot::isDead()
 {
 	if (m_hit && --m_deathTicks <= 0) {
@@ -227,18 +135,11 @@ bool Robot::isDead()
 	}
 	return false;
 }
-
-
-////////////////////////////////////////////////////////////
 bool Robot::levelCompleted() const
 {
 	return m_levelCompleted;
 }
-
-
-////////////////////////////////////////////////////////////
 size_t Robot::getBombRadius() const
 {
 	return m_bombRadius;
 }
-

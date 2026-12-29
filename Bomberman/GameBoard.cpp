@@ -1,8 +1,6 @@
-////////////////////////////////////////////////////////////
-// Headers
-////////////////////////////////////////////////////////////
 #include "GameBoard.h"
-#include "Collision.h"
+#include "Renderer.h"
+#include "ResourceManager.h"
 #include "DynamicObject.h"
 #include "Score.h"
 
@@ -32,24 +30,9 @@ GameInfo::GameInfo()
 ////////////////////////////////////////////////////////////
 GameBoard::GameBoard(sf::RenderWindow& window) try
 	: Executable(window)
-	, m_view{}
-	, m_timerIcon(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,446, 50,52 })
-	, m_leftExtremeCorner{}
-	, m_rightExtremeCorner{}
-	, m_clock{}
-	, m_elapsedTime(sf::Time::Zero)
-	, m_deltaTime(sf::Time::Zero)
-	, m_timePerFrame(sf::seconds(1.f / Session::hz))
-	, m_robotDirection{ STAND }
-	, m_loader{}
-
-	, m_door{ false }
-	, m_flood{ false }
-	, m_arrowKeyPressed{ false }
-	, m_updateAnimation{ true } {
-
+	, m_timerIcon(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,446,50,52 })
+{
 	loadLevel();
-
 	m_window.setView(m_window.getDefaultView());
 	m_window.setMouseCursorVisible(false);
 
@@ -77,67 +60,44 @@ GameBoard::GameBoard(sf::RenderWindow& window) try
 
 
 ////////////////////////////////////////////////////////////
+
 void GameBoard::run()
 {
-	ResourceManager::getResource().playSound("music");
+	auto& resources = ResourceManager::getResource();
+	resources.playSound("music");
 	while (m_window.isOpen()) {
-		const auto remaining = m_timePerFrame - m_deltaTime - m_clock.getElapsedTime();
-		if (remaining > sf::Time::Zero)
-			sf::sleep(remaining);
-
-		m_elapsedTime = m_clock.restart();
-		m_deltaTime += m_elapsedTime;
-
+		auto wait = m_timePerFrame - m_deltaTime - m_clock.getElapsedTime();
+		if (wait > sf::Time::Zero) sf::sleep(wait);
+		m_deltaTime += std::min(m_clock.restart(), sf::milliseconds(200));
 		while (m_deltaTime >= m_timePerFrame) {
 			m_deltaTime -= m_timePerFrame;
-			const bool wasPaused = m_session.paused;
+			const bool paused = game.state().paused;
 			if (!processGameEvents()) return;
-			if (!m_session.advance()) {
-				if (!wasPaused) display();
+			if (game.state().paused) {
+				if (!paused) display();
 				continue;
 			}
-			if (m_robot->isDead()) {
-				ResourceManager::getResource().stopSound("music");
-				if (m_session.lives == 1) {
-					endGame("GAME - OVER");
-					return;
-				}
-				resetLevel();
+			auto outcome = game.step(input);
+			input.bomb = false;
+			if (outcome == Outcome::Lost || outcome == Outcome::Won) {
+				endGame(outcome == Outcome::Won ? "YOU WON!" : "GAME - OVER");
+				return;
 			}
-			if (m_session.remaining == 0 && !m_flood) {
-				floodWithEnemies();
-			}
-			if (m_enemies.empty() && !m_door) {
-				m_door = true;
-				createExit();
-			}
-			if (m_robot->levelCompleted()) {
-				if (m_session.stage == m_loader.count()) {
-					endGame("YOU WON!");
-					return;
-				}
-				completeLevel();
-			}
-			moveRobot();
+			if (outcome != Outcome::Playing) loadLevel();
+			if (game.state().collected) resources.playSound("coin");
+			if (game.state().detonated) resources.playSound("explosion");
 			setCenter();
-			explodeBombs();
-			m_nav.update(m_blast, cellAt(m_robot->collisionCenter()), m_arrowKeyPressed ? m_robotDirection : STAND);
-			moveEnemies();
-			garbageCollector(m_enemies);
-			updateAnimations();
 			display();
 		}
 	}
 }
 
-
-////////////////////////////////////////////////////////////
 void GameBoard::showStageEntry()
 {
 	m_window.clear();
 	m_view.setViewport({ 0.f,0.f,1.f,1.f });
 	m_window.setView(m_view);
-	m_info.m_level.setString("STAGE " + std::to_string(m_session.stage));
+	m_info.m_level.setString("STAGE " + std::to_string(game.state().stage));
 	m_info.m_level.setPosition(m_window.getView().getCenter() - sf::Vector2f(static_cast<float>(m_info.m_level.getString().getSize()) * 35, 100.f));
 	m_window.draw(m_info.m_level);
 	m_window.display();
@@ -148,34 +108,16 @@ void GameBoard::showStageEntry()
 ////////////////////////////////////////////////////////////
 void GameBoard::loadLevel()
 {
-	auto level = m_loader.load(m_session);
-	if (!level) throw std::runtime_error(level.error());
+	input = {};
 	showStageEntry();
-	ResourceManager::getResource().playSound("music");
-	m_session.beginStage();
-	m_robot = std::move(level->player);
-
-	m_enemies = std::move(level->enemies);
-
-	// Alternate pursuit and interception when a level has multiple hunters.
-	int hunters = 0;
-	for (auto& enemy : m_enemies) {
-		if (dynamic_cast<Altair*>(enemy.get()) && ++hunters % 2 == 0)
-			enemy->navigation.behavior = Behavior::Flank;
-		if (!dynamic_cast<Master*>(enemy.get()))
-			enemy->setSpeed(96.f + 12.f * (m_session.stage - 1));
-	}
-	m_tiles = std::move(level->tiles);
-
-	m_rightExtremeCorner = sf::Vector2f(m_tiles.width()*Grid::side, m_tiles.height()*Grid::side);
+	m_window.setView(m_window.getDefaultView());
+	m_rightExtremeCorner = sf::Vector2f(game.grid().width()*Grid::side, game.grid().height()*Grid::side);
 
 	m_centerOfView = sf::Vector2f(m_window.getSize() / 2u);
 	m_centerOfView.y += 13.f * SCALE;
 
 	setCenter();
-	m_flood = false;
 	// The stage title is a blocking screen, not two seconds of simulation.
-	m_blast.cells.clear();
 	m_sampleClock.restart();
 	m_frames = 0;
 	m_deltaTime = sf::Time::Zero;
@@ -184,166 +126,39 @@ void GameBoard::loadLevel()
 
 
 ////////////////////////////////////////////////////////////
-void GameBoard::resetLevel()
-{
-	loadLevel();
-	m_robot->protect();
-	--m_session.lives;
-	ResourceManager::getResource().playSound("music");
-}
 
-
-////////////////////////////////////////////////////////////
-void GameBoard::completeLevel()
-{
-	ResourceManager::getResource().stopSound("music");
-	++m_session.stage;
-	m_door = false;
-	loadLevel();
-}
-
-
-////////////////////////////////////////////////////////////
 bool GameBoard::processGameEvents()
 {
-	sf::Event event;
-	while (m_window.pollEvent(event)) {
-		switch (event.type) {
-			case sf::Event::Closed: m_window.close(); return false;
-			case sf::Event::KeyPressed:
-			{
-				if (event.key.code == sf::Keyboard::Escape) {
-					m_session.lives = 3;
-					return false;
-				}
-				if (!m_session.paused && event.key.code == sf::Keyboard::X) m_robot->dropBomb(m_tiles.find(m_robot->collisionCenter()));
-				else if (event.key.code == sf::Keyboard::Up
-					|| event.key.code == sf::Keyboard::Down
-					|| event.key.code == sf::Keyboard::Right
-					|| event.key.code == sf::Keyboard::Left)
-					handleMoveKeys(event.key.code, true);
-			}
-			break;
-			case sf::Event::KeyReleased:
-				if (event.key.code == sf::Keyboard::F3 || event.key.code == sf::Keyboard::D) {
-					m_debug = !m_debug;
-					if (m_session.paused) display();
-					break;
-				}
-				if (event.key.code == sf::Keyboard::X) break;
-				if (event.key.code == sf::Keyboard::Space) {
-					if (!m_session.paused) {
-						ResourceManager::getResource().pauseSound("music");
-						for (auto& enemy : m_enemies) {
-							enemy->stopAnimation();
-						}
-						m_session.paused = true;
-						m_robotDirection = STAND;
-					}
-					else {
-						ResourceManager::getResource().playSound("music");
-						m_session.paused = false;
-					}
-					break;
-				}
-				if (event.key.code == sf::Keyboard::Up
-					|| event.key.code == sf::Keyboard::Down
-					|| event.key.code == sf::Keyboard::Right
-					|| event.key.code == sf::Keyboard::Left)
-					handleMoveKeys(event.key.code, false);
-				m_updateAnimation = true;
-				m_robot->playAnimation(STAND);
-				break;
-			default:;
+	sf::Event e;
+	while (m_window.pollEvent(e)) {
+		if (e.type == sf::Event::Closed) { m_window.close(); return false; }
+		if (e.type == sf::Event::LostFocus) input = {};
+		bool down = e.type == sf::Event::KeyPressed;
+		if (!down && e.type != sf::Event::KeyReleased) continue;
+		const auto key = e.key.code;
+		if (key == sf::Keyboard::Escape && down) return false;
+		if (!down && (key == sf::Keyboard::F3 || key == sf::Keyboard::D)) {
+			m_debug = !m_debug;
+			if (game.state().paused) display();
+		}
+		if (!down && key == sf::Keyboard::Space) {
+			input = {};
+			game.pause(!game.state().paused);
+			auto& resources = ResourceManager::getResource();
+			if (game.state().paused) resources.pauseSound("music");
+			else resources.playSound("music");
+		}
+		if (game.state().paused) continue;
+		if (down && key == sf::Keyboard::X) input.bomb = true;
+		for (auto [button, direction] : {std::pair{sf::Keyboard::Up, UP},
+			{sf::Keyboard::Down, DOWN}, {sf::Keyboard::Left, LEFT}, {sf::Keyboard::Right, RIGHT}}) {
+			if (button == key && (down || input.direction == direction))
+				input.direction = down ? direction : STAND;
 		}
 	}
 	return true;
 }
 
-
-////////////////////////////////////////////////////////////
-void GameBoard::handleMoveKeys(sf::Keyboard::Key key, const bool isPressed)
-{
-	if (!m_session.paused) {
-		switch (key) {
-			case sf::Keyboard::Up: m_robotDirection = UP; break;
-			case sf::Keyboard::Down: m_robotDirection = DOWN; break;
-			case sf::Keyboard::Right: m_robotDirection = RIGHT; break;
-			case sf::Keyboard::Left: m_robotDirection = LEFT; break;
-			default:;
-		}
-		m_arrowKeyPressed = isPressed;
-	}
-}
-
-
-////////////////////////////////////////////////////////////
-void GameBoard::moveRobot()
-{
-	sf::Vector2f movement;
-	if (m_arrowKeyPressed) {
-		switch (m_robotDirection) {
-			case UP: movement.y -= m_robot->getSpped(); break;
-			case DOWN: movement.y += m_robot->getSpped(); break;
-			case RIGHT: movement.x += m_robot->getSpped(); break;
-			case LEFT: movement.x -= m_robot->getSpped(); break;
-			default:;
-		}
-		if (m_updateAnimation) {
-			m_robot->playAnimation(m_robotDirection);
-			m_updateAnimation = false;
-		}
-	}
-	auto step = movement * m_timePerFrame.asSeconds();
-	// Ease into a nearby open lane instead of catching the edge of a brick.
-	auto tile = m_tiles.find(m_robot->collisionCenter());
-	if (tile && m_arrowKeyPressed) {
-		const int current = cellAt(m_robot->collisionCenter());
-		const int neighbor = m_blast.neighbor(current, m_robotDirection);
-		if (neighbor >= 0) {
-			auto next = &m_tiles.at(neighbor);
-			if (next && !dynamic_cast<Brick*>(next->getObject())) {
-				const auto r = tile->getRect();
-				const auto delta = sf::Vector2f(r.left + r.width/2, r.top + r.height/2) - m_robot->collisionCenter();
-				const float speed = std::abs(step.x) + std::abs(step.y);
-				auto assist = [speed](float gap) {
-					return std::abs(gap) <= 19.f ? std::max(-speed, std::min(speed, gap)) : 0.f;
-				};
-				if (step.x) { step.y = assist(delta.y); if (step.y && std::abs(delta.y) > 11.f) step.x = 0; }
-				else if (step.y) { step.x = assist(delta.x); if (step.x && std::abs(delta.x) > 11.f) step.y = 0; }
-			}
-		}
-	}
-	m_robot->tryToMove(step);
-
-	resolveContacts(m_tiles, *m_robot);
-	for (const auto& enemy : m_enemies)
-		if (m_robot->collide(*enemy)) m_robot->collideWithEnemy();
-}
-
-
-////////////////////////////////////////////////////////////
-void GameBoard::moveEnemies()
-{
-	for (const auto& enemy : m_enemies) {
-		enemy->tick();
-		const float dt = m_timePerFrame.asSeconds();
-		auto& ai = enemy->navigation;
-		if (ai.behavior == Behavior::Wander) {
-			enemy->tryToMove({ dt, dt });
-		}
-		else {
-			const auto center = enemy->collisionCenter();
-			const auto delta = ai.nextStep(m_nav, m_blast, cellAt(center), center,
-				Grid::side, enemy->getSpped() * dt);
-			enemy->steer(delta);
-		}
-		resolveContacts(m_tiles, *enemy);
-	}
-}
-
-
-////////////////////////////////////////////////////////////
 void GameBoard::display()
 {
 
@@ -362,13 +177,13 @@ void GameBoard::display()
 	m_view.setViewport(sf::FloatRect(0.f, 0.087f, 0.75f, 1.f - 0.085f));
 	m_window.setView(m_view);
 
-	if (m_session.paused) {
+	if (game.state().paused) {
 		m_info.m_level.setString("PAUSE");
 		m_info.m_level.setPosition(m_window.getView().getCenter() - sf::Vector2f(static_cast<float>(m_info.m_level.getString().getSize()) * 35, 100.f));
 		m_window.draw(m_info.m_level);
 	}
 
-	if (m_debug && !m_blast.cells.empty()) drawDebug();
+	if (m_debug && !game.blasts().cells.empty()) drawDebug();
 	m_window.display();
 	++m_frames;
 	if (m_sampleClock.getElapsedTime().asSeconds() >= 0.5f) {
@@ -378,25 +193,15 @@ void GameBoard::display()
 }
 
 ////////////////////////////////////////////////////////////
-void GameBoard::updateAnimations()
-{
-	for (auto& tile : m_tiles) tile.update();
-
-	for (const auto& enemy : m_enemies)
-		enemy->updateAnimation();
-	m_robot->updateAnimation(STAND);
-}
-
-
-////////////////////////////////////////////////////////////
 void GameBoard::drawStaticObjects()
 {
-	for (const auto& tile : m_tiles) tile.draw(m_window);
-	for (const auto& enemy : m_enemies) m_window.draw(*enemy);
-	m_window.draw(*m_robot);
-	if (m_robot->protectedNow()) {
+	Renderer renderer(m_window, game.state().ticks);
+	for (const auto& tile : game.grid()) renderer.draw(tile);
+	for (const auto& enemy : game.enemies()) renderer.draw(*enemy);
+	renderer.draw(game.player(), input.direction);
+	if (game.player().protectedNow()) {
 		sf::CircleShape shield(30.f, 40);
-		shield.setPosition(m_robot->collisionCenter() - sf::Vector2f(30.f,30.f));
+		shield.setPosition(game.player().collisionCenter() - sf::Vector2f(30.f,30.f));
 		shield.setFillColor({ 72, 221, 255, 55 });
 		shield.setOutlineColor({ 170, 248, 255 });
 		shield.setOutlineThickness(3.f);
@@ -410,13 +215,13 @@ void GameBoard::setCenter()
 {
 	auto windowSize = m_window.getView().getSize();
 
-	if (m_robot->getPosition().x > windowSize.x / 2.f)
-		m_centerOfView.x = m_rightExtremeCorner.x - m_robot->getPosition().x < windowSize.x / 2.f ?
-		m_rightExtremeCorner.x - windowSize.x / 2.f : m_robot->getPosition().x;
+	if (game.player().getPosition().x > windowSize.x / 2.f)
+		m_centerOfView.x = m_rightExtremeCorner.x - game.player().getPosition().x < windowSize.x / 2.f ?
+		m_rightExtremeCorner.x - windowSize.x / 2.f : game.player().getPosition().x;
 
-	if (m_robot->getPosition().y > windowSize.y / 2.f)
-		m_centerOfView.y = m_rightExtremeCorner.y - m_robot->getPosition().y < windowSize.y / 2.f ?
-		m_rightExtremeCorner.y - windowSize.y / 2.f : m_robot->getPosition().y;
+	if (game.player().getPosition().y > windowSize.y / 2.f)
+		m_centerOfView.y = m_rightExtremeCorner.y - game.player().getPosition().y < windowSize.y / 2.f ?
+		m_rightExtremeCorner.y - windowSize.y / 2.f : game.player().getPosition().y;
 
 	m_view.setCenter(m_centerOfView);
 	m_view.setSize(windowSize);
@@ -430,15 +235,15 @@ void GameBoard::displayHeader()
 	header.setViewport(sf::FloatRect(0.f, 0.f, 1.f, 1.f));
 	m_window.setView(header);
 
-	m_info.m_stage.setString("STAGE - " + std::to_string(m_session.stage));
+	m_info.m_stage.setString("STAGE - " + std::to_string(game.state().stage));
 	m_info.m_stage.setPosition(m_window.getView().getCenter() - m_window.getView().getSize() / 2.f + sf::Vector2f(50.f, 0.f));
-	auto s = m_session.secondsLeft() % 60;
+	auto s = game.state().secondsLeft() % 60;
 	auto seconds = s < 10 ? '0' + std::to_string(s) : std::to_string(s);
-	auto minuts = std::to_string(m_session.secondsLeft() / 60);
+	auto minuts = std::to_string(game.state().secondsLeft() / 60);
 	m_timerIcon.setPosition(m_window.getView().getCenter() - sf::Vector2f(230.f, m_window.getView().getSize().y / 2.f - 20.f));
 	m_info.m_timer.setString(minuts + ':' + seconds);
 	m_info.m_timer.setPosition(m_timerIcon.getPosition() + sf::Vector2f(100.f, -20.f));
-	m_info.m_score.setString("SCORE : " + std::to_string(m_session.score));
+	m_info.m_score.setString("SCORE : " + std::to_string(game.state().score));
 	m_info.m_score.setPosition(m_info.m_timer.getPosition() + sf::Vector2f(500.f, 0.f));
 
 	m_window.draw(m_info.m_stage);
@@ -451,11 +256,11 @@ void GameBoard::displayHeader()
 ////////////////////////////////////////////////////////////
 void GameBoard::displaySideBar()
 {
-	for (size_t i = 0; i < m_session.lives; ++i) {
+	for (size_t i = 0; i < game.state().lives; ++i) {
 		m_robotLivesSprite[i].setPosition(-30 + m_window.getView().getSize().x / 3 + i * 70, -200.f);
 		m_window.draw(m_robotLivesSprite[i]);
 	}
-	m_info.m_enemies.setString("REMAINING ENEMIES - " + std::to_string(m_enemies.size()));
+	m_info.m_enemies.setString("REMAINING ENEMIES - " + std::to_string(game.enemies().size()));
 	m_info.m_enemies.setPosition(10 + m_window.getView().getSize().x / 4, -100.f);
 
 	m_info.m_powerUps.setString("POWERUPS :");
@@ -467,7 +272,7 @@ void GameBoard::displaySideBar()
 	for (size_t i = 0; i < m_powerUpsSprites.size(); ++i) {
 		m_powerUpsSprites[i].first.setPosition(60 + m_window.getView().getSize().x / 3, static_cast<float>(i) * 96 + 20);
 		m_powerUpsSprites[i].second.setPosition(60 + m_window.getView().getSize().x / 3, static_cast<float>(i) * 96 + 20);
-		m_window.draw(m_session.upgrades[i] ? m_powerUpsSprites[i].second : m_powerUpsSprites[i].first);
+		m_window.draw(game.state().upgrades[i] ? m_powerUpsSprites[i].second : m_powerUpsSprites[i].first);
 	}
 }
 
@@ -489,52 +294,6 @@ void GameBoard::displayMiniMap()
 
 
 ////////////////////////////////////////////////////////////
-void GameBoard::explodeBombs()
-{
-	using Kind = BlastMap::Kind;
-	m_blast.width = int(m_tiles.width());
-	m_blast.cells.clear();
-	for (auto& tile : m_tiles) {
-			auto obj = tile.getObject();
-			BlastMap::Cell cell;
-			if (auto bomb = dynamic_cast<Bomb*>(obj)) {
-				cell.kind = Kind::Bomb;
-				cell.ticks = bomb->tick();
-			}
-			else if (dynamic_cast<HardBrick*>(obj)) cell.kind = Kind::Wall;
-			else if (dynamic_cast<SoftBrick*>(obj)) cell.kind = Kind::Box;
-			else if (dynamic_cast<Door*>(obj)) cell.kind = Kind::Door;
-			else if (dynamic_cast<Explosion*>(obj)) cell.kind = Kind::Flame;
-			else if (obj) cell.kind = Kind::Pickup;
-			m_blast.cells.push_back(cell);
-	}
-	m_blast.forecast(int(m_robot->getBombRadius()));
-	for (int i = 0; i < int(m_blast.cells.size()); ++i) {
-		auto& cell = m_blast.cells[i];
-		if (cell.ticks != 0) continue;
-		auto& tile = m_tiles.at(i);
-		if (cell.kind == Kind::Bomb) m_robot->returnBomb();
-		tile.setObject(std::make_unique<Explosion>(cell.shape, tile.getPosition()));
-		cell.kind = Kind::Flame;
-	}
-}
-
-
-////////////////////////////////////////////////////////////
-void GameBoard::createExit()
-{
-	while (true) {
-		auto y = random(0, m_tiles.height() - 1);
-		auto x = random(0, m_tiles.width() - 1);
-		if (m_tiles.at(y*m_tiles.width()+x).isEmpty()) {
-			m_tiles.at(y*m_tiles.width()+x).setObject(m_doorFactory.makeObject(DOOR, m_tiles.at(y*m_tiles.width()+x).getPosition()));
-			break;
-		}
-	}
-}
-
-
-////////////////////////////////////////////////////////////
 void GameBoard::endGame(const std::string& msg)
 {
 	ResourceManager::getResource().stopSound("music");
@@ -542,41 +301,20 @@ void GameBoard::endGame(const std::string& msg)
 	m_view.setViewport({ 0.f,0.f,1.f,1.f });
 	m_window.setView(m_view);
 	m_info.m_level.setString(msg);
-	m_session.lives = 3;
 	m_info.m_level.setPosition(m_window.getView().getCenter() - sf::Vector2f(static_cast<float>(m_info.m_level.getString().getSize()) * 35, 0.f));
 	m_window.draw(m_info.m_level);
 	m_window.display();
 	sf::sleep(sf::seconds(2.f));
-	Score score(m_session.score);
+	Score score(game.state().score);
 	score.run();
 }
 
 
 ////////////////////////////////////////////////////////////
-void GameBoard::floodWithEnemies()
-{
-	m_flood = true;
-	auto floodNumber = random(10, 20);
-	while (floodNumber) {
-		auto y = random(0, m_tiles.height() - 1);
-		auto x = random(0, m_tiles.width() - 1);
-		if (m_tiles.at(y*m_tiles.width()+x).isEmpty()) {
-			m_enemies.push_back(m_enemyFactory.makeObject(PONTAN, m_tiles.at(y*m_tiles.width()+x).getPosition()));
-			--floodNumber;
-		}
-	}
-}
-
-
-int GameBoard::cellAt(sf::Vector2f p) const
-{
-	return m_tiles.index(p);
-}
-
 void GameBoard::drawDebug()
 {
 	auto center = [&](int i) {
-		auto r = m_tiles.at(i).getRect();
+		auto r = game.grid().at(i).getRect();
 		return sf::Vector2f(r.left + r.width/2, r.top + r.height/2);
 	};
 	auto box = [&](sf::FloatRect r, sf::Color color) {
@@ -590,12 +328,12 @@ void GameBoard::drawDebug()
 	const sf::Color cyan(89, 244, 255), gold(255, 219, 98);
 	int bombs = 0, visited = 0;
 	sf::RectangleShape marker;
-	for (int i = 0; i < int(m_blast.cells.size()); ++i) {
-		const auto& c = m_blast.cells[i];
-		const auto& tile = m_tiles.at(i);
+	for (int i = 0; i < int(game.blasts().cells.size()); ++i) {
+		const auto& c = game.blasts().cells[i];
+		const auto& tile = game.grid().at(i);
 		if (c.kind == BlastMap::Kind::Bomb) ++bombs;
 		if (auto obj = tile.getObject()) box(obj->getGlobalBounds(), { 255, 255, 255, 90 });
-		if (i < int(m_nav.chase.distance.size()) && m_nav.chase.distance[i] >= 0) {
+		if (i < int(game.routes().chase.distance.size()) && game.routes().chase.distance[i] >= 0) {
 			++visited;
 			marker.setSize({ 5, 5 });
 			marker.setPosition(center(i) - sf::Vector2f(2.5f, 2.5f));
@@ -609,19 +347,19 @@ void GameBoard::drawDebug()
 			m_window.draw(marker);
 		}
 	}
-	box(m_robot->getGlobalBounds(), cyan);
-	for (const auto& enemy : m_enemies) {
+	box(game.player().getGlobalBounds(), cyan);
+	for (const auto& enemy : game.enemies()) {
 		box(enemy->getGlobalBounds(), gold);
-		int i = cellAt(enemy->collisionCenter());
-		if (i < 0 || i >= int(m_nav.chase.next.size())) continue;
+		int i = game.grid().index(enemy->collisionCenter());
+		if (i < 0 || i >= int(game.routes().chase.next.size())) continue;
 		const auto& ai = enemy->navigation;
 		if (ai.behavior == Behavior::Wander) continue;
-		const auto& route = ai.route(m_nav, m_blast, i);
+		const auto& route = ai.route(game.routes(), game.blasts(), i);
 		const int target = ai.destination;
 		sf::VertexArray path(sf::LineStrip);
 		path.append({ enemy->collisionCenter(), cyan });
 		if (target >= 0) path.append({ center(target), cyan });
-		if (target >= 0 && (ai.behavior != Behavior::Evade || Navigation::urgent(m_blast.cells[i]))) {
+		if (target >= 0 && (ai.behavior != Behavior::Evade || Navigation::urgent(game.blasts().cells[i]))) {
 			for (int j = route.next[target]; j >= 0; j = route.next[j])
 				path.append({ center(j), cyan });
 		}
@@ -634,7 +372,7 @@ void GameBoard::drawDebug()
 	m_window.setView(m_window.getDefaultView());
 	std::string stats = "F3 / D    " + std::to_string(int(m_fps + .5f)) + " FPS    " +
 		std::to_string(int(1000.f / std::max(1.f,m_fps))) + " ms    " +
-		std::to_string(m_enemies.size()) + " enemies    " + std::to_string(bombs) +
+		std::to_string(game.enemies().size()) + " enemies    " + std::to_string(bombs) +
 		" bombs    " + std::to_string(visited) + " reachable";
 	sf::Text text(stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast",
 		ResourceManager::getResource().getSideBarFont(), 20);
