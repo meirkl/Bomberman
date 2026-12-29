@@ -15,13 +15,10 @@ fi
 [[ -d Frameworks ]] || ln -s "$sfml/extlibs" Frameworks
 mkdir -p runtime
 cp -R "$sfml/lib/." runtime/
-mkdir -p obj
-sources=(../Bomberman/*.cpp Thor-2.0/src/{FrameAnimation,Timer,StopWatch}.cpp)
-objects=()
-for source in "${sources[@]}"; do
-    objects+=("obj/$(basename "$source" .cpp).o")
-done
-printf '%s\0' "${sources[@]}" | xargs -0 -P 5 -n 1 bash -c '
-    clang++ -std=c++14 -O2 -DNDEBUG -isystem SFML-2.6.2/include -isystem ../Bomberman/3rdPartyLibs/include -c "$1" -o "obj/$(basename "$1" .cpp).o"
-' _
-clang++ "${objects[@]}" -Lruntime -lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system -Wl,-rpath,@executable_path/runtime -o Bomberman
+export PATH="$PWD/tools/cmake/data/bin:$PATH"
+if ! command -v cmake >/dev/null; then
+    python3 -m pip install --target tools cmake==3.31.6
+fi
+cmake -S .. -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 5
+ctest --test-dir build --output-on-failure
