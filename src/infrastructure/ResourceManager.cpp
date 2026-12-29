@@ -4,8 +4,7 @@ ResourceManager::ResourceManager() try {
     if (!m_textures["sprite_sheet"].loadFromFile("Media/sprite_sheet.png") ||
         !m_textures["menu_background"].loadFromFile("Media/menu_backgruond.png") ||
         !m_textures["help_background"].loadFromFile("Media/instructions_background.png") ||
-        !m_textures["master"].loadFromFile("Media/master.png") ||
-        !m_textures["instructions"].loadFromFile("Media/instructions_text.png"))
+        !m_textures["master"].loadFromFile("Media/master.png"))
         throw std::exception();
 
     m_textures["menu_background"].setSmooth(true);
