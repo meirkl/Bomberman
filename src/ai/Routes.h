@@ -28,7 +28,7 @@ struct Routes {
 };
 
 struct Navigation {
-    Routes chase, ambush, flank, ghost, escape;
+    Routes chase, ambush, flank, ghost, escape, ghostEscape;
     std::vector<unsigned char> terrain;
     int width = 0;
     Direction heading = STAND;

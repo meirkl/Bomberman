@@ -3,7 +3,29 @@
 #include <cassert>
 #include <iostream>
 
+static void escapePlacedBomb() {
+    Simulation game;
+    auto& enemy = *game.enemies().front();
+    enemy.navigation.behavior = Behavior::Hunt;
+    const int start = game.grid().index(game.player().collisionCenter());
+    // The enemy is in the next cell, but its body overlaps the new bomb.
+    const auto center = game.grid().at(start).getPosition() + sf::Vector2f{66, 30};
+    enemy.move(center - enemy.collisionCenter());
+    game.step({LEFT, true});
+    assert(enemy.collisionCenter().x > center.x);
+    for (int tick = 1; tick < 90; ++tick)
+        game.step({tick < 30 ? LEFT : STAND, false});
+    assert(game.state().detonated);
+    assert(!enemy.dying());
+    assert(game.blasts().cells.at(game.grid().index(enemy.collisionCenter())).kind !=
+           BlastMap::Kind::Flame);
+    for (int tick = 0; tick < 24; ++tick)
+        game.step();
+    assert(!enemy.dying());
+}
+
 int main() {
+    escapePlacedBomb();
     for (size_t stage : {1, 2, 3}) {
         Simulation game(stage);
         assert(game.state().stage == stage);

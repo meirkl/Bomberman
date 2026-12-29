@@ -2,6 +2,10 @@
 
 using Kind = BlastMap::Kind;
 
+static bool walkable(Kind kind) {
+    return kind == Kind::Floor || kind == Kind::Pickup;
+}
+
 bool Navigation::update(const BlastMap& map, int player, Direction facing) {
     if (player < 0 || player >= int(map.cells.size()))
         return false;
@@ -18,12 +22,11 @@ bool Navigation::update(const BlastMap& map, int player, Direction facing) {
         return false;
     width = map.width;
     heading = facing;
-    auto open = [&](int i) { return map.cells[i].kind == Kind::Floor; };
+    auto open = [&](int i) { return walkable(map.cells[i].kind); };
+    auto ghostOpen = [&](int i) { return open(i) || map.cells[i].kind == Kind::Box; };
     auto safe = [&](int i) { return open(i) && !urgent(map.cells[i]); };
     chase.build(map, {player}, safe);
-    ghost.build(map, {player}, [&](int i) {
-        return safe(i) || (map.cells[i].kind == Kind::Box && !urgent(map.cells[i]));
-    });
+    ghost.build(map, {player}, [&](int i) { return ghostOpen(i) && !urgent(map.cells[i]); });
 
     // Look ahead only as far as the player can walk without hitting a wall.
     int ahead = player;
@@ -48,21 +51,25 @@ bool Navigation::update(const BlastMap& map, int player, Direction facing) {
     flank.build(map, {exit}, safe);
 
     // Multi-source BFS routes endangered cells to the closest refuge.
-    std::vector<int> refuge;
-    for (int i = 0; i < int(terrain.size()); ++i)
+    std::vector<int> refuge, ghostRefuge;
+    for (int i = 0; i < int(terrain.size()); ++i) {
         if (safe(i))
             refuge.push_back(i);
+        if (ghostOpen(i) && !urgent(map.cells[i]))
+            ghostRefuge.push_back(i);
+    }
+    ghostEscape.build(map, std::move(ghostRefuge), ghostOpen);
     escape.build(map, std::move(refuge), open);
     return true;
 }
 
 bool SmartEnemy::canEnter(const BlastMap::Cell& c) const {
-    return c.kind == Kind::Floor || (behavior == Behavior::Ghost && c.kind == Kind::Box);
+    return walkable(c.kind) || (behavior == Behavior::Ghost && c.kind == Kind::Box);
 }
 
 const Routes& SmartEnemy::route(const Navigation& nav, const BlastMap& map, int i) const {
-    if (Navigation::urgent(map.cells[i]))
-        return nav.escape;
+    if (map.cells[i].kind == Kind::Bomb || Navigation::urgent(map.cells[i]))
+        return behavior == Behavior::Ghost ? nav.ghostEscape : nav.escape;
     if (nav.chase.distance[i] == 1)
         return nav.chase;
     switch (behavior) {
@@ -79,6 +86,18 @@ const Routes& SmartEnemy::route(const Navigation& nav, const BlastMap& map, int 
 
 int SmartEnemy::choose(const Navigation& nav, const BlastMap& map, int i) const {
     const auto& path = route(nav, map, i);
+    // Bombs cannot be transit cells. An enemy caught on one can still
+    // leave via the neighboring cell with the shortest route to safety.
+    if (map.cells[i].kind == Kind::Bomb) {
+        int best = -1;
+        for (auto d : {UP, DOWN, RIGHT, LEFT}) {
+            int j = map.neighbor(i, d);
+            if (j >= 0 && path.distance[j] >= 0 && (best < 0 || path.distance[j] < path.distance[best]))
+                best = j;
+        }
+        if (best >= 0)
+            return best;
+    }
     bool fleeing = Navigation::urgent(map.cells[i]);
     int step = path.next[i];
     if (step >= 0 && canEnter(map.cells[step]) &&

@@ -63,6 +63,45 @@ static void tactics() {
     assert(retreat.y < 0);
 }
 
+static void escapeRoutes() {
+    BlastMap map;
+    map.width = 6;
+    map.cells.resize(6);
+    map.cells[0] = {Kind::Bomb, 40};
+    map.cells[1] = {Kind::Bomb, 80};
+    map.cells[3].kind = Kind::Pickup;
+    map.forecast(2);
+    Navigation nav;
+    nav.update(map, 5, STAND);
+    SmartMove ai;
+    ai.behavior = Behavior::Hunt;
+    assert(ai.choose(nav, map, 2) == 3);
+    assert(ai.choose(nav, map, 1) == 2);
+    assert(nav.escape.distance[0] == -1);
+    // Follow the escape path all the way out of the chain reaction.
+    Point center{90, 30};
+    for (int i = 0; i < 36; ++i)
+        center += ai.nextStep(nav, map, int(center.x / 60), center, 60, 5);
+    assert(center == Point(270, 30));
+
+    map.cells[3].kind = Kind::Box;
+    nav.update(map, 5, STAND);
+    assert(ai.choose(nav, map, 2) == 2);
+    ai.behavior = Behavior::Ghost;
+    assert(ai.choose(nav, map, 2) == 3);
+    map.cells[3].kind = Kind::Flame;
+    nav.update(map, 5, STAND);
+    assert(ai.choose(nav, map, 2) == 2);
+
+    // A new threat makes the existing waypoint lead toward the bomb.
+    map.cells.assign(6, {});
+    map.cells[0] = {Kind::Bomb, 30};
+    map.forecast(2);
+    nav.update(map, 5, STAND);
+    ai.destination = 1;
+    assert(ai.nextStep(nav, map, 2, {145, 30}, 60, 4).x > 0);
+}
+
 static void corner(Point incoming, Point outgoing, float speed) {
     const Point bend(150, 150), start = bend - incoming, end = bend + outgoing;
     auto index = [](Point p) { return int(p.y / 60) * 5 + int(p.x / 60); };
@@ -100,6 +139,7 @@ static void corner(Point incoming, Point outgoing, float speed) {
 int main() {
     repeatedSearch();
     tactics();
+    escapeRoutes();
     for (float speed : {3.199968f, 3.599964f, 3.99996f, 7.f}) {
         for (float x : {-60.f, 60.f}) {
             for (float y : {-60.f, 60.f}) {
