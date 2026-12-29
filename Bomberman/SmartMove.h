@@ -1,29 +1,9 @@
 #pragma once
-////////////////////////////////////////////////////////////
-// Headers
-////////////////////////////////////////////////////////////
-#include "Utilities.h"
+#include "SmartEnemy.h"
+#include <SFML/System/Vector2.hpp>
 
-#include <memory>
-#include "Tile.h"
-
-////////////////////////////////////////////////////////////
-/// \brief Does BFS from source tile to target tile
-///
-////////////////////////////////////////////////////////////
-class SmartMove {
+class SmartMove : public SmartEnemy {
 public:
-	////////////////////////////////////////////////////////////
-	/// \brief Constructor
-	///
-	////////////////////////////////////////////////////////////
-	SmartMove();
-	void BFS(const std::shared_ptr<Tile>& source, const std::shared_ptr<Tile>& target);
-	bool pathExist() const;
-	sf::Vector2f nextStep(const std::shared_ptr<Tile>& robot, const std::shared_ptr<Tile>& enemy,
-		sf::Vector2f center, sf::Vector2f maxStep);
-	void cancelStep();
-private:
-	bool m_pathExist;
-	std::weak_ptr<Tile> m_waypoint;
+	sf::Vector2f nextStep(const Navigation& nav, const BlastMap& map, int cell,
+		sf::Vector2f center, float tileSize, float step);
 };

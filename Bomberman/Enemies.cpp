@@ -61,6 +61,7 @@ void Enemies::tryToMove(const sf::Vector2f& offset)
 ////////////////////////////////////////////////////////////
 void Enemies::collideWithBrick()
 {
+	navigation.destination = -1;
 	setPosition(m_previousPosition);
 	m_direction = static_cast<Direction>(random(1, 4, { m_direction }));
 	playAnimation(m_direction);
@@ -127,6 +128,7 @@ Barom::Barom(const sf::Vector2f& position)
 Onil::Onil(const sf::Vector2f& position)
 	: Enemies(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,120,20,30 }, { position.x, position.y - 10 })
 {
+	navigation.behavior = Behavior::Hunt;
 	m_score = 200;
 	thor::FrameAnimation moveLeft;
 	addAnimationFrame(moveLeft, { 80,120,20,30 }, 4);
@@ -146,6 +148,7 @@ Onil::Onil(const sf::Vector2f& position)
 Minvo::Minvo(const sf::Vector2f& position)
 	: Enemies(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,150,20,30 }, { position.x, position.y - 10 })
 {
+	navigation.behavior = Behavior::Ambush;
 	m_score = 800;
 	thor::FrameAnimation moveLeft;
 	addAnimationFrame(moveLeft, { 80,150,20,30 }, 4);
@@ -165,6 +168,7 @@ Minvo::Minvo(const sf::Vector2f& position)
 Pass::Pass(const sf::Vector2f& position)
 	: Enemies(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,180,20,30 }, { position.x, position.y - 10 })
 {
+	navigation.behavior = Behavior::Evade;
 	m_score = 4000;
 	thor::FrameAnimation moveLeft;
 	addAnimationFrame(moveLeft, { 80,180,20,30 }, 4);
@@ -184,6 +188,7 @@ Pass::Pass(const sf::Vector2f& position)
 Pontan::Pontan(const sf::Vector2f& position)
 	: Enemies(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,210,20,30 }, { position.x, position.y - 10 })
 {
+	navigation.behavior = Behavior::Ghost;
 	m_score = 8000;
 	thor::FrameAnimation moveLeft;
 	addAnimationFrame(moveLeft, { 0,210,20,30 }, 2);
@@ -237,6 +242,7 @@ void Master::explode()
 Altair::Altair(const sf::Vector2f& position)
 	: Enemies(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 0,240,20,30 }, { position.x, position.y - 10 })
 {
+	navigation.behavior = Behavior::Hunt;
 	m_score = 10000;
 	thor::FrameAnimation moveLeft;
 	addAnimationFrame(moveLeft, { 80,240,20,30 }, 4);
@@ -253,21 +259,10 @@ Altair::Altair(const sf::Vector2f& position)
 
 
 ////////////////////////////////////////////////////////////
-void Altair::tryToMove(const sf::Vector2f& offset)
+void Enemies::steer(const sf::Vector2f& delta)
 {
 	if (m_explode) return;
-
-	auto robot = m_robot.lock();
-	if (!robot) return;
-
 	m_previousPosition = getPosition();
-	const auto delta = m_move.nextStep(robot->getTile().lock(), getTile().lock(),
-		collisionCenter(), offset * m_speed);
-	if (!m_move.pathExist()) {
-		Enemies::tryToMove(offset);
-		return;
-	}
-
 	const auto previous = m_direction;
 	if (delta.x > 0) m_direction = RIGHT;
 	else if (delta.x < 0) m_direction = LEFT;
@@ -275,12 +270,4 @@ void Altair::tryToMove(const sf::Vector2f& offset)
 	else if (delta.y < 0) m_direction = UP;
 	if (previous != m_direction) playAnimation(m_direction);
 	move(delta);
-}
-
-
-////////////////////////////////////////////////////////////
-void Altair::collideWithBrick()
-{
-	m_move.cancelStep();
-	Enemies::collideWithBrick();
 }
