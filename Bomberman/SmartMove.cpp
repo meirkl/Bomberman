@@ -15,6 +15,7 @@ SmartMove::SmartMove()
 ////////////////////////////////////////////////////////////
 void SmartMove::BFS(const std::shared_ptr<Tile>& source, const std::shared_ptr<Tile>& target)
 {
+	m_pathExist = false;
 	m_tree.clear();
 	m_source = source; // the robot
 	m_target = target; // the enemy
