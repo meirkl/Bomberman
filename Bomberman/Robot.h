@@ -43,11 +43,14 @@ public:
 	void collideWithPotion(Potion& power);
 	void dropBomb();
 	void returnBomb();
+	void protect() { m_shieldTicks = 60; }
+	bool protectedNow() const { return m_shieldTicks > 0; }
 	void explode() override;
 	bool isDead() override;
 	bool levelCompleted() const;
 	size_t getBombRadius() const;
 private:
+	int m_shieldTicks = 0;
 	bool m_canMove;
 	Direction m_direction;
 	bool m_hit;

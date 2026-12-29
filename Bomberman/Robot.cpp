@@ -65,6 +65,7 @@ void Robot::playAnimation(const int direction)
 ////////////////////////////////////////////////////////////
 void Robot::tryToMove(const sf::Vector2f& offset)
 {
+	if (protectedNow()) --m_shieldTicks;
 	if (m_canMove) {
 		m_previousPosition = getPosition();
 		move(offset);
@@ -210,7 +211,7 @@ void Robot::returnBomb()
 ////////////////////////////////////////////////////////////
 void Robot::explode()
 {
-	if (m_animator.isPlayingAnimation() && m_animator.getPlayingAnimation() != "explode") {
+	if (!m_hit && !protectedNow()) {
 		m_animator.playAnimation("explode", true);
 		m_explodeClock.restart();
 		m_hit = true;

@@ -194,6 +194,7 @@ void GameBoard::loadLevel()
 void GameBoard::resetLevel()
 {
 	loadLevel();
+	m_robot->protect();
 	--m_robotLives;
 	ResourceManager::getResource().playSound("music");
 }
@@ -297,7 +298,26 @@ void GameBoard::moveRobot()
 			m_updateAnimation = false;
 		}
 	}
-	m_robot->tryToMove(movement * m_timePerFrame.asSeconds());
+	auto step = movement * m_timePerFrame.asSeconds();
+	// Ease into a nearby open lane instead of catching the edge of a brick.
+	auto tile = m_robot->getTile().lock();
+	if (tile && m_arrowKeyPressed) {
+		auto it = tile->m_adjacencyList.find(m_robotDirection);
+		if (it != tile->m_adjacencyList.end()) {
+			auto next = it->second.lock();
+			if (next && !dynamic_cast<Brick*>(next->getObject())) {
+				const auto r = tile->getRect();
+				const auto delta = sf::Vector2f(r.left + r.width/2, r.top + r.height/2) - m_robot->collisionCenter();
+				const float speed = std::abs(step.x) + std::abs(step.y);
+				auto assist = [speed](float gap) {
+					return std::abs(gap) <= 19.f ? std::max(-speed, std::min(speed, gap)) : 0.f;
+				};
+				if (step.x) { step.y = assist(delta.y); if (step.y && std::abs(delta.y) > 11.f) step.x = 0; }
+				else if (step.y) { step.x = assist(delta.x); if (step.x && std::abs(delta.x) > 11.f) step.y = 0; }
+			}
+		}
+	}
+	m_robot->tryToMove(step);
 
 	checkStaticCollisions(m_tiles, m_robot);
 	checkCollisions(m_enemies, m_robot);
@@ -369,6 +389,14 @@ void GameBoard::drawStaticObjects()
 
 	for (const auto& enemy : m_enemies) m_window.draw(*enemy);
 	m_window.draw(*m_robot);
+	if (m_robot->protectedNow()) {
+		sf::CircleShape shield(30.f, 40);
+		shield.setPosition(m_robot->collisionCenter() - sf::Vector2f(30.f,30.f));
+		shield.setFillColor({ 72, 221, 255, 55 });
+		shield.setOutlineColor({ 170, 248, 255 });
+		shield.setOutlineThickness(3.f);
+		m_window.draw(shield);
+	}
 }
 
 

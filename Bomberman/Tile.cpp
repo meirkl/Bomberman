@@ -3,6 +3,8 @@
 ////////////////////////////////////////////////////////////
 #include "Tile.h"
 #include "Brick.h"
+#include "Bomb.h"
+#include <SFML/Graphics/CircleShape.hpp>
 #include "Explosion.h"
 #include "Factory.h"
 
@@ -71,7 +73,17 @@ sf::FloatRect Tile::getRect() const
 ////////////////////////////////////////////////////////////
 void Tile::draw(sf::RenderWindow& window) const
 {
-	if (m_staticObject) window.draw(*m_staticObject);
+	if (!m_staticObject) return;
+	window.draw(*m_staticObject);
+	auto bomb = dynamic_cast<Bomb*>(m_staticObject.get());
+	if (bomb && bomb->remaining() <= 30 && (bomb->remaining() / 4) % 2 == 0) {
+		sf::CircleShape pulse(23.f);
+		pulse.setPosition(getPosition() + sf::Vector2f(2.f, 2.f));
+		pulse.setFillColor({ 255, 73, 35, 145 });
+		pulse.setOutlineColor({ 255, 219, 117 });
+		pulse.setOutlineThickness(3.f);
+		window.draw(pulse);
+	}
 }
 
 
