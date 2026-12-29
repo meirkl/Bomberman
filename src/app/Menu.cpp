@@ -1,18 +1,12 @@
 #include "app/Menu.h"
-#include "infrastructure/ResourceManager.h"
 #include "app/GameBoard.h"
-
-#include <SFML/Window/Event.hpp>
+#include "infrastructure/ResourceManager.h"
 
 Menu::Menu()
-    : m_window(sf::VideoMode::getDesktopMode(), "Bomberman", sf::Style::Fullscreen),
-      m_background(ResourceManager::getResource().getTexture("menu_background")) {
-    m_window.setVerticalSyncEnabled(true);
-    m_buttons[START] = std::make_unique<StartButton>();
-    m_buttons[HELP] = std::make_unique<HelpButton>();
-    m_buttons[HIGHSCORE] = std::make_unique<HighScoreButton>();
-    m_buttons[EXIT] = std::make_unique<ExitButton>();
-    m_buttons[MENU] = std::make_unique<MenuButton>();
+    : window(sf::VideoMode::getDesktopMode(), "Bomberman", sf::Style::Fullscreen),
+      layout(window.getSize().x, window.getSize().y),
+      background(ResourceManager::getResource().getTexture("menu_background")) {
+    window.setVerticalSyncEnabled(true);
 }
 
 Menu& Menu::getInstance() {
@@ -20,75 +14,110 @@ Menu& Menu::getInstance() {
     return menu;
 }
 
-void Menu::activate() {
-    ResourceManager::getResource().stopSound("music");
-    m_background.setScale(m_window.getView().getSize().x / m_background.getLocalBounds().width,
-                          m_window.getView().getSize().y / m_background.getLocalBounds().height);
-    m_window.setMouseCursorVisible(true);
-    while (m_window.isOpen()) {
-        show();
-        sf::Event event;
-        while (m_window.waitEvent(event)) {
-            auto pos = static_cast<sf::Vector2f>(sf::Mouse::getPosition(m_window));
-            switch (event.type) {
-            case sf::Event::Closed:
-                m_window.close();
-                return;
-            case sf::Event::MouseMoved:
-                handleMouseButtonPressed(pos);
-                break;
-            case sf::Event::MouseButtonPressed:
-                handleMouseButtonPressed(pos);
-                break;
-            case sf::Event::MouseButtonReleased:
-                handleMouseButtonReleased(pos);
-                break;
-            case sf::Event::KeyReleased:
-            default:;
-            }
-            if (!m_window.isOpen())
-                return;
-            show();
-            updateButtons();
-        }
-    }
-}
-
 void Menu::show() {
-    m_window.clear();
-    m_window.draw(m_background);
-    for (const auto& button : m_buttons) {
-        if (button.first != MENU)
-            m_window.draw(button.second->getSprite());
-    }
-    m_window.display();
+    window.clear({6, 12, 28});
+    sf::View view({0, 0, layout.width, 1000});
+    float height = 1000 * layout.scale / window.getSize().y;
+    view.setViewport({0, (1 - height) / 2, 1, height});
+    window.setView(view);
+    arcade::artwork(window, background, layout);
+    for (int i = 0; i < 4; i++)
+        arcade::button(window, layout, arcade::Action(i), layout.row(i), focus[i], pressed == i);
+    arcade::legend(window, layout);
+    window.display();
 }
 
-void Menu::performAction(const size_t i) {
-    m_buttons[i]->execute(m_window);
-    if (m_window.isOpen()) {
-        ResourceManager::getResource().stopSound("music");
-        m_window.setView(m_window.getDefaultView());
-        m_window.setMouseCursorVisible(true);
-    }
-}
-
-void Menu::handleMouseButtonPressed(const sf::Vector2f& pos) {
-    for (const auto& button : m_buttons)
-        if (button.second->isMouseOverButton(pos))
-            break;
-}
-
-void Menu::handleMouseButtonReleased(const sf::Vector2f& pos) {
-    for (const auto& button : m_buttons) {
-        if (button.second->contains(pos)) {
-            performAction(button.first);
-            break;
+void Menu::activate() {
+    using K = sf::Keyboard;
+    sf::Clock clock;
+    bool animate = false;
+    while (window.isOpen()) {
+        show();
+        sf::Event e;
+        if (animate) {
+            sf::sleep(sf::milliseconds(8));
+            if (!window.pollEvent(e))
+                e.type = sf::Event::Count;
+        } else {
+            if (!window.waitEvent(e))
+                return;
+            clock.restart();
+        }
+        int action = -1;
+        do {
+            if (e.type == sf::Event::Closed) {
+                window.close();
+                return;
+            }
+            if (e.type == sf::Event::LostFocus)
+                pressed = -1;
+            if (e.type == sf::Event::KeyPressed) {
+                pressed = -1;
+                auto key = e.key.code;
+                if (key == K::Up || key == K::W)
+                    selected = (selected + 3) % 4;
+                if (key == K::Down || key == K::S || key == K::Tab)
+                    selected = (selected + 1) % 4;
+                if (key == K::Enter || key == K::Space)
+                    action = selected;
+                if (key == K::Escape)
+                    selected = arcade::Quit;
+            }
+            if (e.type == sf::Event::MouseMoved) {
+                int hover = layout.hit(window.mapPixelToCoords({e.mouseMove.x, e.mouseMove.y}));
+                if (hover >= 0)
+                    selected = hover;
+            }
+            if ((e.type == sf::Event::MouseButtonPressed || e.type == sf::Event::MouseButtonReleased) &&
+                e.mouseButton.button == sf::Mouse::Left) {
+                int hit = layout.hit(window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y}));
+                if (e.type == sf::Event::MouseButtonPressed) {
+                    pressed = hit;
+                    if (hit >= 0)
+                        selected = hit;
+                } else {
+                    if (hit == pressed)
+                        action = hit;
+                    pressed = -1;
+                }
+            }
+        } while (action < 0 && window.pollEvent(e));
+        if (action >= 0) {
+            performAction(action);
+            clock.restart();
+        }
+        float step = clock.restart().asSeconds() / 0.14f;
+        animate = false;
+        for (int i = 0; i < 4; ++i) {
+            float target = i == selected ? 1.f : 0.f;
+            focus[i] += std::clamp(target - focus[i], -step, step);
+            if (focus[i] != target)
+                animate = true;
         }
     }
 }
 
-void Menu::updateButtons() {
-    for (const auto& button : m_buttons)
-        button.second->update();
+void Menu::performAction(int index) {
+    auto& resources = ResourceManager::getResource();
+    resources.playSound("click");
+    window.setView(window.getDefaultView());
+    switch (index) {
+    case arcade::Play:
+        GameBoard(window).run();
+        break;
+    case arcade::Scores:
+        HighScore(window).run();
+        break;
+    case arcade::Help:
+        Instructions(window).run();
+        break;
+    case arcade::Quit:
+        window.close();
+        return;
+    }
+    if (window.isOpen()) {
+        resources.stopSound("music");
+        window.setView(window.getDefaultView());
+        window.setMouseCursorVisible(true);
+    }
 }

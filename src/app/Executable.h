@@ -1,5 +1,5 @@
 #pragma once
-#include "app/Menu.h"
+#include "app/Buttons.h"
 
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
@@ -32,7 +32,8 @@ class Executable {
   protected:
     sf::RenderWindow& m_window; ///< Display window
     sf::Sprite m_background;
-    MenuButton m_button;
+    sf::FloatRect backBounds() const;
+    void drawBack();
 };
 
 class HighScore : public Executable {

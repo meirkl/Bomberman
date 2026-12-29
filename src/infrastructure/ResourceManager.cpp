@@ -3,12 +3,12 @@
 ResourceManager::ResourceManager() try {
     if (!m_textures["sprite_sheet"].loadFromFile("Media/sprite_sheet.png") ||
         !m_textures["menu_background"].loadFromFile("Media/menu_backgruond.png") ||
-        !m_textures["buttons"].loadFromFile("Media/buttons.png") ||
         !m_textures["help_background"].loadFromFile("Media/instructions_background.png") ||
         !m_textures["master"].loadFromFile("Media/master.png") ||
         !m_textures["instructions"].loadFromFile("Media/instructions_text.png"))
         throw std::exception();
 
+    m_textures["menu_background"].setSmooth(true);
     if (!m_sounds["click"].openFromFile("Music/click.ogg") ||
         !m_sounds["explosion"].openFromFile("Music/explosion.ogg") ||
         !m_sounds["music"].openFromFile("Music/music.ogg") ||
