@@ -4,7 +4,6 @@
 ////////////////////////////////////////////////////////////
 #include "LevelLoader.h"
 #include "Robot.h"
-#include "Dispatcher.h"
 #include "Tile.h"
 #include "Routes.h"
 #include "Explosion.h"
@@ -112,24 +111,6 @@ private:
 	void moveEnemies();
 
 	////////////////////////////////////////////////////////////
-	/// \brief Checks for collisions
-	///
-	/// \param vector - collection of objects
-	/// \param ptr - the object to check
-	///
-	////////////////////////////////////////////////////////////
-	template <typename T, typename S>
-	void checkCollisions(const std::vector<T>& vector, const S& ptr);
-
-	////////////////////////////////////////////////////////////
-	/// \brief Checks for collisions
-	///
-	/// \param vector - collection of objects
-	/// \param ptr - the object to check
-	///
-	////////////////////////////////////////////////////////////
-	template <typename S>
-	void checkStaticCollisions(const S& ptr);
 
 	////////////////////////////////////////////////////////////
 	/// \brief Displays the game objects on the window
@@ -233,8 +214,6 @@ private:
 	sf::Time m_timePerFrame; ///<
 	Direction m_robotDirection; ///<
 	LevelLoader m_loader; ///<
-	Dispatcher<GameObject, GameObject> m_dispatcher; ///<
-	Factory<ExplosionID, Explosion> m_explosionFactory; ///<
 	Factory<DoorID, Door> m_doorFactory; ///<
 	Factory<EnemyID, Enemies> m_enemyFactory; ///<
 	GameInfo m_info; ///<
@@ -244,41 +223,6 @@ private:
 	bool m_arrowKeyPressed; ///<
 	bool m_updateAnimation; ///<
 };
-
-
-////////////////////////////////////////////////////////////
-template <typename T, typename S>
-void GameBoard::checkCollisions(const std::vector<T>& vector, const S& ptr)
-{
-	for (auto& object : vector) {
-		if (ptr->collide(*object)) {
-			auto colideFunc = m_dispatcher.lookup(typeid(*ptr).name(), typeid(*object).name());
-			if (colideFunc)
-				colideFunc(*ptr, *object);
-			return;
-		}
-	}
-}
-
-
-////////////////////////////////////////////////////////////
-template <typename S>
-void GameBoard::checkStaticCollisions(const S& ptr)
-{
-	const auto r = ptr->getGlobalBounds();
-	for (int y = std::max(0,int(r.top/Grid::side)); y <= int((r.top+r.height)/Grid::side) && y < m_tiles.height(); ++y) {
-		for (int x = std::max(0,int(r.left/Grid::side)); x <= int((r.left+r.width)/Grid::side) && x < m_tiles.width(); ++x) {
-			auto object = m_tiles.at(y*m_tiles.width()+x).getObject();
-			if (dynamic_cast<Pontan*>(ptr.get()) && dynamic_cast<SoftBrick*>(object)) continue;
-			if (object && ptr->collide(*object)) {
-				auto colideFunc = m_dispatcher.lookup(typeid(*ptr).name(), typeid(*object).name());
-				if (colideFunc)
-					colideFunc(*ptr, *object);
-				return;
-			}
-		}
-	}
-}
 
 
 ////////////////////////////////////////////////////////////

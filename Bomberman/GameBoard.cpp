@@ -2,6 +2,7 @@
 // Headers
 ////////////////////////////////////////////////////////////
 #include "GameBoard.h"
+#include "Collision.h"
 #include "DynamicObject.h"
 #include "Score.h"
 
@@ -315,8 +316,9 @@ void GameBoard::moveRobot()
 	}
 	m_robot->tryToMove(step);
 
-	checkStaticCollisions(m_robot);
-	checkCollisions(m_enemies, m_robot);
+	resolveContacts(m_tiles, *m_robot);
+	for (const auto& enemy : m_enemies)
+		if (m_robot->collide(*enemy)) m_robot->collideWithEnemy();
 }
 
 
@@ -336,7 +338,7 @@ void GameBoard::moveEnemies()
 				Grid::side, enemy->getSpped() * dt);
 			enemy->steer(delta);
 		}
-		checkStaticCollisions(enemy);
+		resolveContacts(m_tiles, *enemy);
 	}
 }
 
@@ -512,7 +514,7 @@ void GameBoard::explodeBombs()
 		if (cell.ticks != 0) continue;
 		auto& tile = m_tiles.at(i);
 		if (cell.kind == Kind::Bomb) m_robot->returnBomb();
-		tile.setObject(m_explosionFactory.makeObject(cell.shape, tile.getPosition()));
+		tile.setObject(std::make_unique<Explosion>(cell.shape, tile.getPosition()));
 		cell.kind = Kind::Flame;
 	}
 }
