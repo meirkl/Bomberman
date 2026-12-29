@@ -27,7 +27,7 @@ void Tile::update() {
             flame->tick();
         if (m_staticObject->isExpired()) {
             auto explosion = dynamic_cast<Explosion*>(m_staticObject.get());
-            if (explosion && explosion->shape == CENTER_EXPLOSION && isPrime(randomInt(1, 100))) {
+            if (explosion && explosion->bombOrigin() && isPrime(randomInt(1, 100))) {
                 const auto p = explosion->getPosition();
                 switch (randomInt(0, 5)) {
                 case 0:

@@ -59,12 +59,12 @@ struct BlastMap {
                         break;
                     }
                     const bool hitsBox = c.kind == Kind::Box && time <= c.ticks;
-                    if (time < c.ticks) {
+                    if (time <= c.ticks) {
                         const bool tip = distance == radius || hitsBox || blocked(neighbor(i, dir));
                         const auto segment =
                             tip ? static_cast<ExplosionID>(dir)
                                 : (dir == UP || dir == DOWN ? VERTICAL_EXPLOSION : HORIZONTAL_EXPLOSION);
-                        c.shape = segment;
+                        c.shape = time == c.ticks ? joinFlames(c.shape, segment) : segment;
                         c.ticks = time;
                     }
                     if (hitsBox)

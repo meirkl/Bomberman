@@ -16,6 +16,25 @@ enum ExplosionID {
     HORIZONTAL_EXPLOSION
 };
 
+// Opposing tips join into a straight flame. A crossing uses the center sprite.
+constexpr ExplosionID joinFlames(ExplosionID a, ExplosionID b) {
+    if (a == b)
+        return a;
+    auto axis = [](ExplosionID shape) {
+        switch (shape) {
+        case UP_EXPLOSION:
+        case DOWN_EXPLOSION:
+            return VERTICAL_EXPLOSION;
+        case LEFT_EXPLOSION:
+        case RIGHT_EXPLOSION:
+            return HORIZONTAL_EXPLOSION;
+        default:
+            return shape;
+        }
+    };
+    return axis(a) == axis(b) ? axis(a) : CENTER_EXPLOSION;
+}
+
 enum Direction { INIT, UP, DOWN, RIGHT, LEFT, STAND };
 
 constexpr const char* SPRITE_SHEET = "sprite_sheet";
