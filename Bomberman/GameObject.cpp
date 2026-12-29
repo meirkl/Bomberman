@@ -96,7 +96,7 @@ void GameObject::updateAnimation(const int id)
 	if (!m_animator.isPlayingAnimation())
 		playAnimation(id);
 
-	m_animator.update(m_frameClock.restart());
+	m_animator.update(sf::seconds(1.f / 30.f));
 	m_animator.animate(*this);
 }
 

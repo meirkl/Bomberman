@@ -6,11 +6,6 @@
 #include <fstream>
 
 ////////////////////////////////////////////////////////////
-size_t LevelLoader::m_stage{ 1 };
-size_t LevelLoader::m_levels;
-
-
-////////////////////////////////////////////////////////////
 LevelLoader::LevelLoader() try {
 	std::ifstream ifstr;
 	ifstr.open("Text/files.txt");
@@ -30,12 +25,12 @@ LevelLoader::LevelLoader() try {
 
 
 ////////////////////////////////////////////////////////////
-void LevelLoader::loadLevel()
+void LevelLoader::loadLevel(Session& session)
 {
 	std::ifstream ifstream;
-	ifstream.open(m_stageFileNames[m_stage]);
+	ifstream.open(m_stageFileNames.at(session.stage));
 	if (!ifstream.is_open())
-		throw std::runtime_error("Unable to open: " + m_stageFileNames[m_stage]);
+		throw std::runtime_error("Unable to open: " + m_stageFileNames.at(session.stage));
 	std::string line;
 	auto x = 0.f, y = 0.f;
 
@@ -52,7 +47,7 @@ void LevelLoader::loadLevel()
 						m_brickFactory.makeObject(TEMP_BRICK, { x,y })));
 					break;
 				case 'R':
-					m_robot = m_robotFactory.makeObject(ROBOT, { x,y });
+					m_robot = std::make_unique<Robot>(sf::Vector2f(x,y), session);
 					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
 					break;
 				case 'B':

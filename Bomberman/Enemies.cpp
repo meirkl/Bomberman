@@ -9,7 +9,6 @@
 Enemies::Enemies(const sf::Texture& texture, const sf::IntRect& rectangle, const sf::Vector2f& position)
 	: DynamicObject(texture, rectangle, position)
 	, m_direction{ UP }
-	, m_directionClock{}
 	, m_score(0)
 {
 }
@@ -33,10 +32,10 @@ void Enemies::tryToMove(const sf::Vector2f& offset)
 {
 	if (!m_explode) {
 		m_previousPosition = getPosition();
-		if (m_directionClock.getElapsedTime().asSeconds() > 4.f) {
+		if (--m_directionTicks <= 0) {
 			m_direction = static_cast<Direction>(random(1, 4));
 			playAnimation(m_direction);
-			m_directionClock.restart();
+			m_directionTicks = 120;
 		}
 
 		switch (m_direction) {
@@ -85,7 +84,7 @@ void Enemies::cillideWithBomb(const Bomb& bomb)
 ////////////////////////////////////////////////////////////
 bool Enemies::isDead()
 {
-	return m_explodeClock.getElapsedTime().asSeconds() > 2.f && m_explode;
+	return m_explode && --m_deathTicks <= 0;
 }
 
 
@@ -99,8 +98,9 @@ size_t Enemies::getScore() const
 ////////////////////////////////////////////////////////////
 void Enemies::explode()
 {
+	if (m_explode) return;
 	m_animator.playAnimation("explode", true);
-	m_explodeClock.restart();
+	m_deathTicks = 60;
 	m_explode = true;
 }
 
@@ -227,8 +227,8 @@ Master::Master(const sf::Vector2f& position)
 ////////////////////////////////////////////////////////////
 void Master::explode()
 {
-	if (m_explosion.getElapsedTime().asSeconds() > 3.f) {
-		m_explosion.restart();
+	if (!m_explode && !m_immunity) {
+		m_immunity = 90;
 		m_animator.playAnimation("explode");
 		--m_lives;
 		if (!m_lives) {

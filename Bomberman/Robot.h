@@ -4,6 +4,7 @@
 ////////////////////////////////////////////////////////////
 #include "DynamicObject.h"
 #include "PowerUps.h"
+#include "Session.h"
 
 #include <SFML/System/Vector2.hpp>
 
@@ -19,7 +20,7 @@ public:
 	/// Sets the position
 	///
 	////////////////////////////////////////////////////////////
-	explicit Robot(const sf::Vector2f& position);
+	Robot(const sf::Vector2f& position, Session& session);
 	////////////////////////////////////////////////////////////
 	/// \brief Plays the object animation 
 	///
@@ -50,6 +51,7 @@ public:
 	bool levelCompleted() const;
 	size_t getBombRadius() const;
 private:
+	Session& m_session;
 	int m_shieldTicks = 0;
 	bool m_canMove;
 	Direction m_direction;
