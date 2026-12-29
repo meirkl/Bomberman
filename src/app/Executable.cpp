@@ -4,8 +4,7 @@
 #include <SFML/Window/Event.hpp>
 #include <fstream>
 
-Executable::Executable(sf::RenderWindow& window)
-    : m_window(window), m_background(ResourceManager::getResource().getTexture("help_background")) {}
+Executable::Executable(sf::RenderWindow& window) : m_window(window) {}
 
 sf::FloatRect Executable::backBounds() const {
     const auto size = m_window.getSize();
@@ -30,10 +29,8 @@ void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw) {
     while (m_window.isOpen()) {
         sf::Vector2f size(m_window.getSize());
         m_window.setView(sf::View(sf::FloatRect({0, 0}, size)));
-        m_background.setScale(size.x / m_background.getLocalBounds().width,
-                              size.y / m_background.getLocalBounds().height);
         m_window.clear();
-        m_window.draw(m_background);
+
         draw(size);
         drawBack();
         m_window.display();
@@ -77,20 +74,12 @@ std::string HighScore::getFileInfo() const {
 void HighScore::run() {
     sf::Text text(getFileInfo(), ResourceManager::getResource().getScoreFont());
     text.setCharacterSize(25u);
-    showUntilBack([&](sf::Vector2f) {
+    sf::Sprite background(ResourceManager::getResource().getTexture("help_background"));
+    showUntilBack([&](sf::Vector2f size) {
+        background.setScale(size.x / background.getLocalBounds().width,
+                            size.y / background.getLocalBounds().height);
+        m_window.draw(background);
         text.setPosition(30.f, backBounds().top + backBounds().height + 18.f);
         m_window.draw(text);
-    });
-}
-
-Instructions::Instructions(sf::RenderWindow& window)
-    : Executable(window), m_info(ResourceManager::getResource().getTexture("instructions")) {}
-
-void Instructions::run() {
-    showUntilBack([&](sf::Vector2f size) {
-        float factor = std::min(size.x / 1920.f, size.y / 1000.f);
-        m_info.setScale(factor, factor);
-        m_info.setPosition((size.x - 1920 * factor) / 2, (size.y - 1000 * factor) / 2);
-        m_window.draw(m_info);
     });
 }

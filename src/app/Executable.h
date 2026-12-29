@@ -32,7 +32,6 @@ class Executable {
 
   protected:
     sf::RenderWindow& m_window; ///< Display window
-    sf::Sprite m_background;
     sf::FloatRect backBounds() const;
     void drawBack();
 };
@@ -53,9 +52,6 @@ class HighScore : public Executable {
 
 class Instructions : public Executable {
   public:
-    explicit Instructions(sf::RenderWindow& window);
+    using Executable::Executable;
     void run() override;
-
-  private:
-    sf::Sprite m_info;
 };

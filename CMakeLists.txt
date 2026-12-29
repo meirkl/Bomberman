@@ -17,7 +17,7 @@ add_library(simulation src/infrastructure/EnemyCatalog.cpp
     src/gameplay/StaticObject.cpp src/gameplay/DynamicObject.cpp src/gameplay/Bomb.cpp)
 if(BUILD_GAME)
     add_executable(Bomberman src/app/Main.cpp src/rendering/Hud.cpp src/rendering/DebugOverlay.cpp src/app/GameBoard.cpp src/app/Menu.cpp
-                   src/app/Executable.cpp src/app/Buttons.cpp src/app/Score.cpp src/infrastructure/ResourceManager.cpp)
+                   src/app/Executable.cpp src/app/Instructions.cpp src/app/Buttons.cpp src/app/Score.cpp src/infrastructure/ResourceManager.cpp)
     if(APPLE AND EXISTS "${DEPS}/runtime/libsfml-system.dylib")
         target_link_directories(Bomberman PRIVATE "${DEPS}/runtime")
         set_target_properties(Bomberman PROPERTIES BUILD_RPATH "@executable_path/../runtime")

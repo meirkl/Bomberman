@@ -30,6 +30,7 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 | v2.1 | Responsive main menu with live text, animated selection and keyboard controls |
 | v2.2 | Square tiles, smooth bounded camera, responsive HUD and live stage map |
 | v2.2.1 | Native macOS window controls and resize handling |
+| v2.3 | Illustrated How to Play screen with controls, blast pattern and pickup effects |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
