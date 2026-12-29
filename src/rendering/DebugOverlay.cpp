@@ -73,12 +73,17 @@ void drawDebug(sf::RenderWindow& m_window, const Simulation& game, float m_fps) 
                         " bombs    " + std::to_string(visited) + " reachable";
     sf::Text text(stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast",
                   ResourceManager::getResource().getSideBarFont(), 20);
-    auto y = m_window.getDefaultView().getSize().y - 80.f;
+    auto area = m_window.getViewport(previous);
+    float scale =
+        std::min(area.height / 920.f, (area.width - 24.f) / (text.getLocalBounds().width + 38.f));
+    auto y = area.top + area.height - 78.f * scale;
     sf::RectangleShape panel({text.getLocalBounds().width + 38.f, 66.f});
-    panel.setPosition(12, y);
+    panel.setScale(scale, scale);
+    panel.setPosition(area.left + 12 * scale, y);
     panel.setFillColor({10, 22, 34, 236});
     m_window.draw(panel);
-    text.setPosition(30, y + 6);
+    text.setScale(scale, scale);
+    text.setPosition(area.left + 30 * scale, y + 6 * scale);
     m_window.draw(text);
     m_window.setView(previous);
 }

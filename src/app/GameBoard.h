@@ -13,8 +13,8 @@ class GameBoard : public Executable {
     Simulation game;
     Input input;
     Hud hud;
-    sf::View m_view;
-    sf::Vector2f m_centerOfView, m_leftExtremeCorner, m_rightExtremeCorner;
+    GameLayout layout;
+    GameLayout makeLayout() const;
     sf::Clock m_clock, m_sampleClock;
     sf::Time m_deltaTime, m_timePerFrame = sf::seconds(1.f / Session::hz);
     bool m_debug = false;
@@ -25,7 +25,5 @@ class GameBoard : public Executable {
     void showStageEntry();
     void endGame(const std::string&);
     void display();
-    void setCenter();
-    void drawStaticObjects();
-    void displayMiniMap();
+    void drawWorld();
 };
