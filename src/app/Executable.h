@@ -40,13 +40,6 @@ class HighScore : public Executable {
   public:
     explicit HighScore(sf::RenderWindow& window);
 
-    ////////////////////////////////////////////////////////////
-    /// \brief  Gets the information of the game from a text file
-    ///
-    /// \ return a string with file context
-    ///
-    ////////////////////////////////////////////////////////////
-    std::string getFileInfo() const;
     void run() override;
 };
 

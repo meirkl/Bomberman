@@ -2,7 +2,7 @@
 #include "infrastructure/ResourceManager.h"
 #include <SFML/Graphics/Text.hpp>
 #include <SFML/Window/Event.hpp>
-#include <fstream>
+#include "app/Score.h"
 
 Executable::Executable(sf::RenderWindow& window) : m_window(window) {}
 
@@ -61,18 +61,10 @@ void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw) {
 
 HighScore::HighScore(sf::RenderWindow& window) : Executable(window) {}
 
-std::string HighScore::getFileInfo() const {
-    std::ifstream ifstr;
-    ifstr.open("Text/score.txt");
-    std::string fileInfo, line;
-    while (std::getline(ifstr, line))
-        fileInfo += line + '\n';
-    ifstr.close();
-    return fileInfo;
-}
-
 void HighScore::run() {
-    sf::Text text(getFileInfo(), ResourceManager::getResource().getScoreFont());
+    auto scores = rankedScores();
+    sf::Text text(sf::String::fromUtf8(scores.begin(), scores.end()),
+                  ResourceManager::getResource().getSideBarFont());
     text.setCharacterSize(25u);
     sf::Sprite background(ResourceManager::getResource().getTexture("help_background"));
     showUntilBack([&](sf::Vector2f size) {
