@@ -22,6 +22,7 @@ void shade(sf::RenderTarget& t, sf::FloatRect r, C start, C end, bool vertical =
     t.draw(v, 4, sf::Quads);
 }
 
+} // namespace
 void panel(sf::RenderTarget& t, sf::FloatRect r, float cut, C top, C bottom) {
     const auto [x, y, w, h] = r;
     sf::Vertex v[] = {{{x + cut, y}, top},
@@ -33,6 +34,7 @@ void panel(sf::RenderTarget& t, sf::FloatRect r, float cut, C top, C bottom) {
     t.draw(v, 6, sf::TriangleFan);
 }
 
+namespace {
 void icon(sf::RenderTarget& t, Action id, P pos, C color) {
     auto line = [&](P a, P b, float thickness = 3.2f) {
         auto d = b - a;
@@ -117,14 +119,18 @@ void artwork(sf::RenderTarget& t, const sf::Texture& art, const MenuLayout& l) {
 
 void label(sf::RenderTarget& t, const MenuLayout& l, const sf::String& s, float x, float y, float height,
            C color, bool centered) {
+    label(t, l.scale, s, x, y, height, color, centered);
+}
+void label(sf::RenderTarget& t, float scale, const sf::String& s, float x, float y, float height,
+           C color, bool centered) {
     sf::Text text(s, ResourceManager::getResource().getSideBarFont(),
-                  std::max(1, int(std::round(height * l.scale))));
-    text.setScale(1 / l.scale, 1 / l.scale);
+                  std::max(1, int(std::round(height * scale))));
+    text.setScale(1 / scale, 1 / scale);
     text.setLetterSpacing(1.08f);
     text.setFillColor(color);
     const auto b = text.getLocalBounds();
     text.setOrigin(b.left + (centered ? b.width / 2 : 0), b.top + b.height / 2);
-    text.setPosition(std::round(x * l.scale) / l.scale, std::round(y * l.scale) / l.scale);
+    text.setPosition(std::round(x * scale) / scale, std::round(y * scale) / scale);
     t.draw(text);
 }
 
