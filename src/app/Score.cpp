@@ -2,7 +2,8 @@
 #include "app/Score.h"
 #include "app/Buttons.h"
 #include "infrastructure/ResourceManager.h"
-#include <charconv>
+#include "app/Executable.h"
+#include "app/Leaderboard.h"
 #include <ctime>
 #include <fstream>
 #include <format>
@@ -183,21 +184,91 @@ void enterScore(sf::RenderWindow& window, size_t points, bool won) {
     }
 }
 
-std::string rankedScores() {
-    std::ifstream in("Text/score.txt");
-    std::vector<std::pair<size_t, std::string>> rows;
-    for (std::string line; std::getline(in, line);) {
-        auto pos = line.rfind(" - ");
-        if (pos == std::string::npos)
-            continue;
-        size_t points;
-        auto parsed = std::from_chars(line.data() + pos + 3, line.data() + line.size(), points);
-        if (parsed.ec == std::errc{})
-            rows.emplace_back(points, line);
+namespace {
+constexpr size_t perPage = 6;
+
+void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows, size_t page) {
+    const float scale = std::min(size.x / 1380, size.y / 1000);
+    const auto extent = size / scale;
+    // Offset the results trophy into the header.
+    t.setView(sf::View({500, 590}, extent));
+    panel(t, {500 - extent.x / 2, 590 - extent.y / 2, extent.x, extent.y}, 0, {16, 32, 64}, {4, 9, 22});
+    trophy(t);
+    t.setView(sf::View({690, 500}, extent));
+    auto text = [&](const sf::String& s, float x, float y, float h, C c, bool center = true) {
+        arcade::label(t, scale, s, x, y, h, c, center);
+    };
+    text("HIGH SCORES", 690, 218, 64, gold);
+    if (rows.empty()) {
+        text("No scores yet", 690, 490, 43, white);
+        text("Save your score after a game to appear here.", 690, 558, 27, sky);
+        return;
     }
-    std::stable_sort(rows.begin(), rows.end(), [](auto& a, auto& b) { return a.first > b.first; });
-    std::string result;
-    for (auto& row : rows)
-        result += row.second + '\n';
-    return result;
+    const size_t first = page * perPage;
+    const size_t count = std::min(perPage, rows.size() - first);
+    const float height = 108 + 86 * count;
+    panel(t, {90, 298, 1200, height}, 30, ink, {3, 7, 17});
+    panel(t, {90, 288, 1200, height}, 30, {89, 121, 179}, {39, 62, 106});
+    panel(t, {93, 291, 1194, height - 6}, 28, {29, 48, 86}, {12, 22, 47});
+    text("RANK", 198, 333, 22, sky);
+    text("PLAYER", 298, 333, 22, sky, false);
+    text("DATE", 842, 333, 22, sky);
+    text("SCORE", 1128, 333, 22, sky);
+    const C medals[] = {gold, {201, 222, 250}, {255, 166, 108}};
+    for (size_t i = 0; i < count; ++i) {
+        const auto& row = rows[first + i];
+        const float y = 411 + 86 * i;
+        const auto rank = first + i;
+        const C accent = rank < 3 ? medals[rank] : sky;
+        if (rank == 0) {
+            panel(t, {118, y - 39, 1144, 78}, 13, gold, {237, 149, 32});
+            panel(t, {121, y - 36, 1138, 72}, 11, {62, 58, 60}, {38, 35, 45});
+        } else
+            panel(t, {118, y - 39, 1144, 78}, 13, {26, 43, 78}, {19, 33, 63});
+        if (rank < 3)
+            panel(t, {165, y - 26, 66, 52}, 11, accent, medals[rank]);
+        text(std::to_string(rank + 1), 198, y, 29, rank < 3 ? ink : sky);
+        auto name = sf::String::fromUtf8(row.name.begin(), row.name.end());
+        if (name.getSize() > 18)
+            name = name.substring(0, 17) + "…";
+        text(name, 298, y, name.getSize() > 12 ? 23 : 31, white, false);
+        text(row.date, 842, y, 25, sky);
+        auto points = formatted(row.points);
+        text(points, 1128, y, std::min(34.f, 365.f / points.size()), rank == 0 ? gold : white);
+    }
+    const auto pages = (rows.size() + perPage - 1) / perPage;
+    if (pages > 1)
+        text(std::format("Page {} of {}      /      Arrow keys or scroll", page + 1, pages), 690, 953,
+             23, sky);
+    else
+        text(count == 1 ? "1 saved score" : std::format("{} saved scores", count), 690, 335 + height, 23,
+             sky);
+}
+} // namespace
+
+void HighScore::run() {
+    std::ifstream in("Text/score.txt");
+    const auto rows = rankedScores(in);
+    size_t page = 0;
+    showUntilBack([&](P size) { leaderboard(m_window, size, rows, page); },
+                  [&](const sf::Event& e) {
+                      int direction = 0;
+                      if (e.type == sf::Event::MouseWheelScrolled)
+                          direction = e.mouseWheelScroll.delta < 0 ? 1 : -1;
+                      if (e.type == sf::Event::KeyPressed) {
+                          using K = sf::Keyboard;
+                          if (e.key.code == K::Right || e.key.code == K::Down ||
+                              e.key.code == K::PageDown)
+                              direction = 1;
+                          if (e.key.code == K::Left || e.key.code == K::Up || e.key.code == K::PageUp)
+                              direction = -1;
+                      }
+                      if (direction > 0 && (page + 1) * perPage < rows.size())
+                          ++page;
+                      else if (direction < 0 && page > 0)
+                          --page;
+                      else
+                          return false;
+                      return true;
+                  });
 }
