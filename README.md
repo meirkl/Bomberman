@@ -2,7 +2,7 @@
 
 ## Play on an Apple Silicon Mac
 
-Double-click **Play Bomberman.command**. A first build needs Xcode command line tools and internet access for SFML 2.6.2 and Thor 2.0. The libraries stay in the ignored `.mac-build` directory.
+Double-click **Play Bomberman.command**. The launcher builds with C++23, runs the tests, and starts the game. A fresh build needs Xcode command line tools with C++23 support and internet access for SFML 2.6.2. If CMake 3.22 or newer is missing, the script uses Python 3 and pip to install CMake into the ignored `.mac-build` directory. The v2.0 game has no Thor dependency.
 
 Click Start. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
 
@@ -16,6 +16,13 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 | v1.1 | Mac launcher, pathfinding and corner fixes, frame pacing and menu cleanup |
 | v1.2 | Bomb chains, pause-aware fuses, corner assistance, respawn shield and debug overlay |
 | v1.3 | Shared route maps, enemy tactics, blast avoidance and stage speed progression |
+| v1.4 | C++23, CMake and CTest |
+| v1.5 | Session-owned state and a 30 Hz gameplay clock |
+| v1.6 | Contiguous tile storage, local collision queries and validated level loading |
+| v1.7 | Shared collision rules and directional explosion data |
+| v1.8 | Window-independent simulation, separate sprite rendering and headless tests |
+| v1.9 | Validated enemy configuration and shared enemy implementation |
+| v2.0 | Organized source tree, separate HUD and debug rendering, campaign tests and death handling |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -25,10 +32,37 @@ git switch v1.2
 ./Play\ Bomberman.command
 ```
 
-## Enemy behavior in v1.3
+## Enemy behavior
 
 Barom wanders. Onil and Altair hunt. Every second Altair on a board guards a side exit ahead of the player. Minvo aims up to three tiles ahead. Pass avoids nearby players. Pontan can cross boxes. Master retains its original movement and multiple lives.
 
 Tactical enemies react when a predicted explosion is within 45 simulation ticks (1.5 seconds). A multi-source search finds the nearest refuge. A blocked route or short fuse can still trap an enemy. Ordinary wanderers and Master do not use the escape map.
 
-Run `./tests/run.sh` for the headless blast and movement tests.
+Edit `Bomberman/Text/enemies.txt` to tune enemy behavior, points, health, speed and animation. The game reads the table when a session starts. Speed is measured in pixels per second. The stage increment is added for each stage after the first. The timeout wave uses code T.
+
+## Development
+
+Use the top-level CMake project for v2.0. The original Visual Studio project and bundled Windows libraries are historical files. The last unchanged version of the college project is on branch `v1.0`.
+
+Run `./tests/run.sh` with CMake and a C++23 compiler to exercise all six suites without launching the game. The headless build uses SFML vector and rectangle headers and links no SFML libraries. To run the CMake commands directly, use
+
+```sh
+cmake -S . -B .mac-build/headless -DBUILD_GAME=OFF
+cmake --build .mac-build/headless --parallel
+ctest --test-dir .mac-build/headless --output-on-failure
+```
+
+For graphical builds outside the Mac launcher, provide SFML 2.6 with graphics, window, audio and system modules. Run the executable from `Bomberman/` so its relative asset paths and local score file resolve correctly.
+
+## Source tour
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/app` | Window, input, menus, screen transitions and score entry |
+| `src/core` | Session state, grid ownership and the fixed simulation tick |
+| `src/gameplay` | Player, enemies, contacts, power-ups, bombs and explosions |
+| `src/ai` | Blast forecasts, navigation fields and waypoint steering |
+| `src/rendering` | Sprite frames, HUD and debug overlay |
+| `src/infrastructure` | Resource loading, level files and enemy definitions |
+
+The app converts keyboard events to `Input` and calls `Simulation::step` once per active tick. Outcomes signal a retry, level change, win or loss. Rendering and audio read the resulting state. See `tests/SimulationTests.cpp` for real-level examples and `tests/CampaignTests.cpp` for a small two-stage fixture.

@@ -10,9 +10,11 @@ if [[ ! -d "$sfml" ]]; then
 fi
 [[ -d Frameworks ]] || ln -s "$sfml/extlibs" Frameworks
 mkdir -p runtime
-cp -R "$sfml/lib/." runtime/
+if [[ ! -f runtime/libsfml-system.2.6.2.dylib ]]; then
+    cp -R "$sfml/lib/." runtime/
+fi
 export PATH="$PWD/tools/cmake/data/bin:$PATH"
-if ! command -v cmake >/dev/null; then
+if ! command -v cmake >/dev/null || ! cmake --version | awk 'NR==1 {split($3,v,".");exit !(v[1]>3 || (v[1]==3 && v[2]>=22))}'; then
     python3 -m pip install --target tools cmake==3.31.6
 fi
 cmake -S .. -B build -DCMAKE_BUILD_TYPE=Release
