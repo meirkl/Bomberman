@@ -7,18 +7,20 @@ Simulation::Simulation(size_t stage) {
 }
 
 Outcome Simulation::step(Input input) {
+    if (terminal != Outcome::Playing)
+        return terminal;
     if (!m_session.advance())
         return Outcome::Playing;
     if (m_robot->isDead()) {
         if (--m_session.lives == 0)
-            return Outcome::Lost;
+            return terminal = Outcome::Lost;
         loadLevel();
         m_robot->protect();
         return Outcome::Restarted;
     }
     if (m_robot->levelCompleted()) {
         if (m_session.stage == m_loader.count())
-            return Outcome::Won;
+            return terminal = Outcome::Won;
         ++m_session.stage;
         loadLevel();
         return Outcome::Advanced;

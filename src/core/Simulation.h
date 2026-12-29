@@ -9,6 +9,7 @@ struct Input {
 enum class Outcome { Playing, Restarted, Advanced, Lost, Won };
 
 class Simulation {
+    Outcome terminal = Outcome::Playing;
     Session m_session;
     LevelLoader m_loader;
     Navigation m_nav;
