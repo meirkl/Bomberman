@@ -37,23 +37,23 @@ private:
 	std::map<ID, std::function<std::unique_ptr<T>(const sf::Vector2f&)>> m_map;
 };
 
-inline Factory<BricksID, Brick>::Factory()
+template<> inline Factory<BricksID, Brick>::Factory()
 {
 	registerit(CONST_BRICK, [](const auto& position) -> std::unique_ptr<Brick> { return std::make_unique<HardBrick>(position); });
 	registerit(TEMP_BRICK, [](const auto& position) -> std::unique_ptr<Brick> { return std::make_unique<SoftBrick>(position); });
 }
 
-inline Factory<RobotID, Robot>::Factory()
+template<> inline Factory<RobotID, Robot>::Factory()
 {
 	registerit(ROBOT, [](const auto& position) -> std::unique_ptr<Robot> { return std::make_unique<Robot>(position); });
 }
 
-inline Factory<BombID, Bomb>::Factory()
+template<> inline Factory<BombID, Bomb>::Factory()
 {
 	registerit(BOMB, [](const auto& position) -> std::unique_ptr<Bomb> { return std::make_unique<Bomb>(position); });
 }
 
-inline Factory<EnemyID, Enemies>::Factory()
+template<> inline Factory<EnemyID, Enemies>::Factory()
 {
 	registerit(BAROM, [](const auto& position) -> std::unique_ptr<Enemies> { return std::make_unique<Barom>(position); });
 	registerit(MINVO, [](const auto& position) -> std::unique_ptr<Enemies> { return std::make_unique<Minvo>(position); });
@@ -66,7 +66,7 @@ inline Factory<EnemyID, Enemies>::Factory()
 }
 
 
-inline Factory<ExplosionID, Explosion>::Factory()
+template<> inline Factory<ExplosionID, Explosion>::Factory()
 {
 	registerit(CENTER_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<CenterExplosion>(position); });
 	registerit(UP_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<UpExplosion>(position); });
@@ -77,12 +77,12 @@ inline Factory<ExplosionID, Explosion>::Factory()
 	registerit(HORIZONTAL_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<HorizontalExplosion>(position); });
 }
 
-inline Factory<DoorID, Door>::Factory()
+template<> inline Factory<DoorID, Door>::Factory()
 {
 	registerit(DOOR, [](const auto& position) -> std::unique_ptr<Door> { return std::make_unique<Door>(position); });
 }
 
-inline Factory<PowerUpsID, PowerUps>::Factory()
+template<> inline Factory<PowerUpsID, PowerUps>::Factory()
 {
 	registerit(SKATE, [](const auto& position) -> std::unique_ptr<PowerUps> { return std::make_unique<Skate>(position); });
 	registerit(HEART, [](const auto& position) -> std::unique_ptr<PowerUps> { return std::make_unique<Heart>(position); });
