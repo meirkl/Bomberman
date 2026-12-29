@@ -78,8 +78,8 @@ void Tile::update()
 			m_staticObject->updateAnimation();
 		}
 		else {
-			auto explosion = dynamic_cast<CenterExplosion*>(m_staticObject.get());
-			if (explosion && isPrime(random(1, 100))) {
+			auto explosion = dynamic_cast<Explosion*>(m_staticObject.get());
+			if (explosion && explosion->shape == CENTER_EXPLOSION && isPrime(random(1, 100))) {
 				Factory<PowerUpsID, PowerUps> factory;
 				m_staticObject = std::move(factory.makeObject(static_cast<PowerUpsID>(random(0, 5)), explosion->getPosition()));
 			}

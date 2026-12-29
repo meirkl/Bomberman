@@ -61,17 +61,6 @@ template<> inline Factory<EnemyID, Enemies>::Factory()
 }
 
 
-template<> inline Factory<ExplosionID, Explosion>::Factory()
-{
-	registerit(CENTER_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<CenterExplosion>(position); });
-	registerit(UP_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<UpExplosion>(position); });
-	registerit(DOWN_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<DownExplosion>(position); });
-	registerit(RIGHT_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<RightExplosion>(position); });
-	registerit(LEFT_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<LeftExplosion>(position); });
-	registerit(VERTICAL_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<VerticalExplosion>(position); });
-	registerit(HORIZONTAL_EXPLOSION, [](const auto& position) -> std::unique_ptr<Explosion> { return std::make_unique<HorizontalExplosion>(position); });
-}
-
 template<> inline Factory<DoorID, Door>::Factory()
 {
 	registerit(DOOR, [](const auto& position) -> std::unique_ptr<Door> { return std::make_unique<Door>(position); });
