@@ -4,7 +4,7 @@
 
 Double-click **Play Bomberman.command**. The launcher builds with C++23, runs the tests, and starts the game. A fresh build needs Xcode command line tools with C++23 support and internet access for SFML 2.6.2. If CMake 3.22 or newer is missing, the script uses Python 3 and pip to install CMake into the ignored `.mac-build` directory. The v2.0 game has no Thor dependency.
 
-Click Start. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
+Choose **Play** with the mouse or use ↑/↓ or W/S and Enter. Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
 
 Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable tiles, lines show planned routes, and gold squares mark immediate destinations. Orange marks a predicted blast. Red means a blast is due within one second. The overlay also shows hitboxes, frame rate, average frame time, enemy count and bomb count.
 
@@ -23,6 +23,7 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 | v1.8 | Window-independent simulation, separate sprite rendering and headless tests |
 | v1.9 | Validated enemy configuration and shared enemy implementation |
 | v2.0 | Organized source tree, separate HUD and debug rendering, campaign tests and death handling |
+| v2.1 | Responsive main menu with live text, animated selection and keyboard controls |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -44,7 +45,7 @@ Edit `Bomberman/Text/enemies.txt` to tune enemy behavior, points, health, speed 
 
 Use the top-level CMake project for v2.0. The original Visual Studio project and bundled Windows libraries are historical files. The last unchanged version of the college project is on branch `v1.0`.
 
-Run `./tests/run.sh` with CMake and a C++23 compiler to exercise all six suites without launching the game. The headless build uses SFML vector and rectangle headers and links no SFML libraries. To run the CMake commands directly, use
+Run `./tests/run.sh` with CMake and a C++23 compiler to exercise all seven suites without launching the game. The headless build uses SFML vector and rectangle headers and links no SFML libraries. To run the CMake commands directly, use
 
 ```sh
 cmake -S . -B .mac-build/headless -DBUILD_GAME=OFF

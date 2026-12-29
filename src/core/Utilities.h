@@ -20,9 +20,6 @@ enum Direction { INIT, UP, DOWN, RIGHT, LEFT, STAND };
 
 constexpr const char* SPRITE_SHEET = "sprite_sheet";
 
-/// \brief game button numbers
-enum ButtonNumbers { START, HELP, HIGHSCORE, EXIT, MENU };
-
 /// \brief generates a random number in given range
 /// \param min The smallest number
 /// \param max The biggest number
