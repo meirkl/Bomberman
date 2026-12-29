@@ -23,7 +23,7 @@ class GameBoard : public Executable {
     bool processGameEvents();
     void loadLevel();
     void showStageEntry();
-    void endGame(const std::string&);
+    void endGame(bool won);
     void display();
     void drawWorld();
 };

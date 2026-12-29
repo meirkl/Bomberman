@@ -30,7 +30,7 @@ void GameBoard::run() {
             auto outcome = game.step(input);
             input.bomb = false;
             if (outcome == Outcome::Lost || outcome == Outcome::Won) {
-                endGame(outcome == Outcome::Won ? "YOU WON!" : "GAME - OVER");
+                endGame(outcome == Outcome::Won);
                 return;
             }
             if (outcome != Outcome::Playing)
@@ -158,9 +158,7 @@ void GameBoard::drawWorld() {
     }
 }
 
-void GameBoard::endGame(const std::string& msg) {
+void GameBoard::endGame(bool won) {
     ResourceManager::getResource().stopSound("music");
-    hud.title(m_window, layout, msg);
-    Score score(game.state().score);
-    score.run();
+    enterScore(m_window, game.state().score, won);
 }

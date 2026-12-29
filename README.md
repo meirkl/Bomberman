@@ -8,6 +8,8 @@ The game opens in a resizable macOS window. Use the native red, yellow and green
 
 Choose **Play** with the mouse or use ↑/↓ or W/S and Enter. Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
 
+After a win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving.
+
 The stage map marks you in gold and enemies in red. The light frame shows the visible part of the level. Collected power-ups light up in the sidebar. The timer turns red for the final 30 seconds.
 
 Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable tiles, lines show planned routes, and gold squares mark immediate destinations. Orange marks a predicted blast. Red means a blast is due within one second. The overlay also shows hitboxes, frame rate, average frame time, enemy count and bomb count.
@@ -31,6 +33,7 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 | v2.2 | Square tiles, smooth bounded camera, responsive HUD and live stage map |
 | v2.2.1 | Native macOS window controls and resize handling |
 | v2.3 | Illustrated How to Play screen with controls, blast pattern and pickup effects |
+| v2.4 | In-window results, name entry and optional score saving |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
