@@ -29,8 +29,4 @@ public:
 protected:
 	std::weak_ptr<Robot> m_robot;
 	SmartMove m_move;
-	std::vector<Direction> m_directions;
-	std::weak_ptr<Tile> m_path;
-	bool m_collision;
-	bool m_pathExist;
 };

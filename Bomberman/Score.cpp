@@ -101,7 +101,8 @@ void Score::run()
 
 	while (m_window.isOpen()) {
 		sf::Event event;
-		while (m_window.pollEvent(event)) {
+		show();
+		if (m_window.waitEvent(event)) {
 			switch (event.type) {
 				case sf::Event::Closed: return;
 				case sf::Event::EventType::TextEntered:
@@ -119,6 +120,5 @@ void Score::run()
 				default:;
 			}
 		}
-		show();
 	}
 }

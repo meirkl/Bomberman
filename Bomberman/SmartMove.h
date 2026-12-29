@@ -20,10 +20,10 @@ public:
 	SmartMove();
 	void BFS(const std::shared_ptr<Tile>& source, const std::shared_ptr<Tile>& target);
 	bool pathExist() const;
-	Direction getDirection();
+	sf::Vector2f nextStep(const std::shared_ptr<Tile>& robot, const std::shared_ptr<Tile>& enemy,
+		sf::Vector2f center, sf::Vector2f maxStep);
+	void cancelStep();
 private:
-	std::shared_ptr<Tile> m_source;
-	std::shared_ptr<Tile> m_target;
 	bool m_pathExist;
-	std::vector<std::weak_ptr<Tile>> m_tree;
+	std::weak_ptr<Tile> m_waypoint;
 };

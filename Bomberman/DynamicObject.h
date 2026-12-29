@@ -32,6 +32,7 @@ public:
 	virtual void tryToMove(const sf::Vector2f& offset) = 0;
 	sf::Vector2f getPreviousPosition() const;
 	sf::FloatRect getGlobalBounds() const override;
+	sf::Vector2f collisionCenter() const;
 	virtual void collideWithBrick() = 0;
 	virtual void collideWithDoor() = 0;
 	virtual void cillideWithBomb(const Bomb& bomb) = 0;

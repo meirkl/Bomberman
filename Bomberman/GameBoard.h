@@ -92,7 +92,7 @@ private:
 	/// \brief Process events 
 	///
 	////////////////////////////////////////////////////////////
-	void processGameEvents();
+	bool processGameEvents();
 
 	////////////////////////////////////////////////////////////
 	/// \brief Handle arrow keys
@@ -169,13 +169,9 @@ private:
 	void displayMiniMap();
 
 	////////////////////////////////////////////////////////////
-	/// \brief Displays the enemies
-	///
-	/// \param vector - collection of objects
-	///
+	/// Update once before drawing the board and minimap.
 	////////////////////////////////////////////////////////////
-	template <typename T>
-	void drawEnemies(const std::vector<T>& vector);
+	void updateAnimations();
 
 	////////////////////////////////////////////////////////////
 	/// \brief Explodes the bombs
@@ -307,17 +303,6 @@ void GameBoard::checkStaticCollisions(const std::vector<T>& vector, const S& ptr
 
 
 ////////////////////////////////////////////////////////////
-template<typename T>
-void GameBoard::drawEnemies(const std::vector<T>& vector)
-{
-	for (auto& element : vector) {
-		element->updateAnimation();
-		m_window.draw(*element);
-	}
-}
-
-
-////////////////////////////////////////////////////////////
 template <typename T>
 void GameBoard::garbageCollector(std::vector<T>& vector)
 {
@@ -337,13 +322,12 @@ void GameBoard::garbageCollector(std::vector<T>& vector)
 template <typename T>
 void GameBoard::setPlayersTile(const T& ptr)
 {
-	auto x = static_cast<float>(ptr->getTextureRect().width);
-	auto y = static_cast<float>(ptr->getTextureRect().height);
+	const auto center = ptr->collisionCenter();
 	for (const auto& row : m_tiles) {
 		auto tile = std::find_if(row.cbegin(), row.cend(),
 			[&](const auto& rect)
 		{
-			return rect->getRect().contains(ptr->getPosition() + sf::Vector2f(x, y));
+			return rect->getRect().contains(center);
 		});
 		if (tile != row.cend()) {
 			ptr->setTile(*tile);

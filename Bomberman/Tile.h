@@ -34,7 +34,8 @@ struct Tile {
 	void setObject(std::unique_ptr<StaticObject>&& object);
 	StaticObject* getObject() const;
 	sf::FloatRect getRect() const;
-	void draw(sf::RenderWindow& window);
+	void update();
+	void draw(sf::RenderWindow& window) const;
 	static bool isPrime(unsigned val);
 	sf::FloatRect m_rect;
 	Status m_status;

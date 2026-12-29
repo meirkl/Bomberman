@@ -3,7 +3,6 @@
 ////////////////////////////////////////////////////////////
 #include "GameBoard.h"
 #include "DynamicObject.h"
-#include "Menu.h"
 #include "Score.h"
 
 ////////////////////////////////////////////////////////////
@@ -57,7 +56,7 @@ GameBoard::GameBoard(sf::RenderWindow& window) try
 
 	loadLevel();
 
-	m_window.create(sf::VideoMode::getDesktopMode(), "Bomberman", sf::Style::Fullscreen);
+	m_window.setView(m_window.getDefaultView());
 	m_window.setMouseCursorVisible(false);
 
 	m_centerOfView = sf::Vector2f(m_window.getSize() / 2u);
@@ -88,16 +87,25 @@ void GameBoard::run()
 {
 	ResourceManager::getResource().playSound("music");
 	while (m_window.isOpen()) {
+		const auto remaining = m_timePerFrame - m_deltaTime - m_clock.getElapsedTime();
+		if (remaining > sf::Time::Zero)
+			sf::sleep(remaining);
+
 		m_elapsedTime = m_clock.restart();
 		m_deltaTime += m_elapsedTime;
 
-		while (m_deltaTime > m_timePerFrame) {
+		while (m_deltaTime >= m_timePerFrame) {
 			m_deltaTime -= m_timePerFrame;
+			const bool wasPaused = m_pause;
+			if (!processGameEvents()) return;
+			if (m_pause) {
+				if (!wasPaused) display();
+				continue;
+			}
 			if (m_robot->isDead()) {
 				ResourceManager::getResource().stopSound("music");
 				if (m_robotLives == 1) {
 					endGame("GAME - OVER");
-					Menu::getInstance().activate();
 					return;
 				}
 				resetLevel();
@@ -112,19 +120,16 @@ void GameBoard::run()
 			if (m_robot->levelCompleted()) {
 				if (LevelLoader::m_stage == LevelLoader::m_levels) {
 					endGame("YOU WON!");
-					Menu::getInstance().activate();
 					return;
 				}
 				completeLevel();
 			}
-			processGameEvents();
-			if (!m_pause) {
-				moveRobot();
-				setCenter();
-				moveEnemies();
-				explodeBombs();
-				garbageCollector(m_enemies);
-			}
+			moveRobot();
+			setCenter();
+			moveEnemies();
+			explodeBombs();
+			garbageCollector(m_enemies);
+			updateAnimations();
 			display();
 		}
 	}
@@ -178,6 +183,9 @@ void GameBoard::loadLevel()
 	setCenter();
 	m_timer.restart(sf::seconds(4.f * 60.f));
 	m_flood = false;
+	// The stage title is a blocking screen, not two seconds of simulation.
+	m_deltaTime = sf::Time::Zero;
+	m_clock.restart();
 }
 
 
@@ -201,18 +209,17 @@ void GameBoard::completeLevel()
 
 
 ////////////////////////////////////////////////////////////
-void GameBoard::processGameEvents()
+bool GameBoard::processGameEvents()
 {
 	sf::Event event;
 	while (m_window.pollEvent(event)) {
 		switch (event.type) {
-			case sf::Event::Closed: m_window.close(); break;
+			case sf::Event::Closed: m_window.close(); return false;
 			case sf::Event::KeyPressed:
 			{
 				if (event.key.code == sf::Keyboard::Escape) {
 					m_robotLives = 3;
-					Menu::getInstance().activate();
-					return;
+					return false;
 				}
 				if (event.key.code == sf::Keyboard::X) m_robot->dropBomb();
 				else if (event.key.code == sf::Keyboard::Up
@@ -252,6 +259,7 @@ void GameBoard::processGameEvents()
 			default:;
 		}
 	}
+	return true;
 }
 
 
@@ -302,11 +310,6 @@ void GameBoard::moveEnemies()
 	for (const auto& enemy : m_enemies) {
 		setPlayersTile(enemy);
 		enemy->tryToMove(sf::Vector2f(1.f, 1.f) * m_timePerFrame.asSeconds());
-		auto smartEnemy = dynamic_cast<SmartEnemy*>(enemy.get());
-		if (smartEnemy) {
-			for (auto& tile : m_tiles)
-				std::for_each(tile.cbegin(), tile.cend(), [](const auto& tile) { tile->resetTile(); });
-		}
 		checkStaticCollisions(m_tiles, enemy);
 	}
 }
@@ -341,6 +344,19 @@ void GameBoard::display()
 }
 
 ////////////////////////////////////////////////////////////
+void GameBoard::updateAnimations()
+{
+	for (const auto& row : m_tiles)
+		for (const auto& tile : row)
+			tile->update();
+
+	for (const auto& enemy : m_enemies)
+		enemy->updateAnimation();
+	m_robot->updateAnimation(STAND);
+}
+
+
+////////////////////////////////////////////////////////////
 void GameBoard::drawStaticObjects()
 {
 	for (const auto& row : m_tiles)
@@ -350,8 +366,7 @@ void GameBoard::drawStaticObjects()
 		tile->draw(m_window);
 	});
 
-	drawEnemies(m_enemies);
-	m_robot->updateAnimation(STAND);
+	for (const auto& enemy : m_enemies) m_window.draw(*enemy);
 	m_window.draw(*m_robot);
 }
 
