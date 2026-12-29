@@ -127,6 +127,7 @@ void GameBoard::run()
 			moveRobot();
 			setCenter();
 			explodeBombs();
+			if (m_debug) m_routes.build(m_blast, cellAt(m_robot->collisionCenter()));
 			moveEnemies();
 			garbageCollector(m_enemies);
 			updateAnimations();
@@ -185,6 +186,9 @@ void GameBoard::loadLevel()
 	m_timer.restart(sf::seconds(4.f * 60.f));
 	m_flood = false;
 	// The stage title is a blocking screen, not two seconds of simulation.
+	m_blast.cells.clear();
+	m_sampleClock.restart();
+	m_frames = 0;
 	m_deltaTime = sf::Time::Zero;
 	m_clock.restart();
 }
@@ -232,6 +236,11 @@ bool GameBoard::processGameEvents()
 			}
 			break;
 			case sf::Event::KeyReleased:
+				if (event.key.code == sf::Keyboard::F3 || event.key.code == sf::Keyboard::D) {
+					m_debug = !m_debug;
+					if (m_pause) display();
+					break;
+				}
 				if (event.key.code == sf::Keyboard::X) break;
 				if (event.key.code == sf::Keyboard::Space) {
 					if (m_timer.isRunning()) {
@@ -361,7 +370,13 @@ void GameBoard::display()
 		m_window.draw(m_info.m_level);
 	}
 
+	if (m_debug && !m_blast.cells.empty()) drawDebug();
 	m_window.display();
+	++m_frames;
+	if (m_sampleClock.getElapsedTime().asSeconds() >= 0.5f) {
+		m_fps = m_frames / m_sampleClock.restart().asSeconds();
+		m_frames = 0;
+	}
 }
 
 ////////////////////////////////////////////////////////////
@@ -578,3 +593,78 @@ void GameBoard::floodWithEnemies()
 	}
 }
 
+
+int GameBoard::cellAt(sf::Vector2f p) const
+{
+	const float size = m_tiles.front().front()->getRect().width;
+	int x = int(p.x / size), y = int(p.y / size);
+	if (p.x < 0 || p.y < 0 || x >= m_blast.width || y >= int(m_tiles.size())) return -1;
+	return y * m_blast.width + x;
+}
+
+void GameBoard::drawDebug()
+{
+	auto center = [&](int i) {
+		auto r = m_tiles[i / m_blast.width][i % m_blast.width]->getRect();
+		return sf::Vector2f(r.left + r.width/2, r.top + r.height/2);
+	};
+	auto box = [&](sf::FloatRect r, sf::Color color) {
+		sf::RectangleShape rect({ r.width, r.height });
+		rect.setPosition(r.left, r.top);
+		rect.setFillColor(sf::Color::Transparent);
+		rect.setOutlineColor(color);
+		rect.setOutlineThickness(-2);
+		m_window.draw(rect);
+	};
+	const sf::Color cyan(89, 244, 255), gold(255, 219, 98);
+	int bombs = 0, visited = 0;
+	sf::RectangleShape marker;
+	for (int i = 0; i < int(m_blast.cells.size()); ++i) {
+		const auto& c = m_blast.cells[i];
+		const auto& tile = m_tiles[i / m_blast.width][i % m_blast.width];
+		if (c.kind == BlastMap::Kind::Bomb) ++bombs;
+		if (auto obj = tile->getObject()) box(obj->getGlobalBounds(), { 255, 255, 255, 90 });
+		if (i < int(m_routes.distance.size()) && m_routes.distance[i] >= 0) {
+			++visited;
+			marker.setSize({ 5, 5 });
+			marker.setPosition(center(i) - sf::Vector2f(2.5f, 2.5f));
+			marker.setFillColor(cyan);
+			m_window.draw(marker);
+		}
+		if (c.ticks < BlastMap::safe()) {
+			marker.setSize({ 56, 56 });
+			marker.setPosition(center(i) - sf::Vector2f(28, 28));
+			marker.setFillColor(c.ticks <= 30 ? sf::Color(255, 66, 52, 145) : sf::Color(255, 170, 37, 108));
+			m_window.draw(marker);
+		}
+	}
+	box(m_robot->getGlobalBounds(), cyan);
+	for (const auto& enemy : m_enemies) {
+		box(enemy->getGlobalBounds(), gold);
+		int i = cellAt(enemy->collisionCenter());
+		if (i < 0 || i >= int(m_routes.next.size())) continue;
+		sf::VertexArray path(sf::LineStrip);
+		for (int j = i; j >= 0; j = m_routes.next[j]) path.append({ center(j), cyan });
+		m_window.draw(path);
+		auto target = m_routes.next[i];
+		if (target >= 0) {
+			auto p = center(target);
+			box({ p.x - 8, p.y - 8, 16, 16 }, gold);
+		}
+	}
+	m_window.setView(m_window.getDefaultView());
+	std::string stats = "F3 / D    " + std::to_string(int(m_fps + .5f)) + " FPS    " +
+		std::to_string(int(1000.f / std::max(1.f,m_fps))) + " ms    " +
+		std::to_string(m_enemies.size()) + " enemies    " + std::to_string(bombs) +
+		" bombs    " + std::to_string(visited) + " reachable";
+	sf::Text text(stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast",
+		ResourceManager::getResource().getSideBarFont(), 20);
+	auto y = m_window.getDefaultView().getSize().y - 80.f;
+	sf::RectangleShape panel({ text.getLocalBounds().width + 38.f, 66.f });
+	panel.setPosition(12, y);
+	panel.setFillColor({ 10, 22, 34, 236 });
+	m_window.draw(panel);
+	text.setPosition(30, y + 6);
+	m_window.draw(text);
+	m_window.setView(m_view);
+}

@@ -6,7 +6,7 @@
 #include "Robot.h"
 #include "Dispatcher.h"
 #include "Tile.h"
-#include "BlastMap.h"
+#include "Routes.h"
 #include "Explosion.h"
 #include "Executable.h"
 
@@ -230,6 +230,13 @@ private:
 	////////////////////////////////////////////////////////////
 	// Member data
 	////////////////////////////////////////////////////////////
+	void drawDebug();
+	int cellAt(sf::Vector2f position) const;
+	bool m_debug = false;
+	sf::Clock m_sampleClock;
+	int m_frames = 0;
+	float m_fps = 0;
+	Routes m_routes;
 	BlastMap m_blast;
 	sf::View m_view; ///< Game view
 	std::vector<std::vector<std::shared_ptr<Tile>>> m_tiles; ///< Game static object matrix
