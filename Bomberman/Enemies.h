@@ -43,6 +43,7 @@ public:
 	void collideWithDoor() override;
 	void cillideWithBomb(const Bomb& bomb) override;
 	bool isDead() override;
+	void tick() { if (m_immunity) --m_immunity; }
 	size_t getScore() const;
 	void explode() override;
 protected:
@@ -51,7 +52,8 @@ protected:
 	// Member data
 	////////////////////////////////////////////////////////////
 	Direction m_direction;
-	sf::Clock m_directionClock;
+	int m_directionTicks = 120;
+	int m_immunity = 0;
 	size_t m_score;
 };
 
@@ -90,7 +92,7 @@ private:
 	////////////////////////////////////////////////////////////
 	// Member data
 	////////////////////////////////////////////////////////////
-	sf::Clock m_explosion;
+
 	size_t m_lives;
 };
 

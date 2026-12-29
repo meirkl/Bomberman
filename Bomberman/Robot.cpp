@@ -6,13 +6,14 @@
 #include "Utilities.h"
 #include "Bomb.h"
 #include "Factory.h"
-#include "GameBoard.h"
+
 
 #include <Thor/Animations/FrameAnimation.hpp>
 
 ////////////////////////////////////////////////////////////
-Robot::Robot(const sf::Vector2f& position)
+Robot::Robot(const sf::Vector2f& position, Session& session)
 	: DynamicObject(ResourceManager::getResource().getTexture(SPRITE_SHEET), { 80,0,20,30 }, position)
+	, m_session(session)
 	, m_canMove(true)
 	, m_direction(STAND)
 	, m_hit(false)
@@ -124,7 +125,7 @@ void Robot::collideWithBombPower(BombPower& power)
 		ResourceManager::getResource().playSound("coin");
 		power.givePower();
 		++m_bombRadius;
-		GameBoard::m_powerUpsSprites[0].first = true;
+		m_session.upgrades[0] = true;
 	}
 }
 
@@ -136,7 +137,7 @@ void Robot::collideWithSkate(Skate& power)
 		ResourceManager::getResource().playSound("coin");
 		power.givePower();
 		m_speed += 10.f;
-		GameBoard::m_powerUpsSprites[2].first = true;
+		m_session.upgrades[2] = true;
 	}
 }
 
@@ -149,7 +150,7 @@ void Robot::collideWithBombIncrease(BombIncrease& power)
 		power.givePower();
 		++m_numOfBombs;
 		++m_bombStack;
-		GameBoard::m_powerUpsSprites[1].first = true;
+		m_session.upgrades[1] = true;
 	}
 }
 
@@ -160,8 +161,8 @@ void Robot::collideWithHeart(Heart& power) const
 	if (!power.isExpired()) {
 		ResourceManager::getResource().playSound("coin");
 		power.givePower();
-		if (GameBoard::m_robotLives < 3)
-			++GameBoard::m_robotLives;
+		if (m_session.lives < 3)
+			++m_session.lives;
 	}
 }
 
@@ -172,8 +173,7 @@ void Robot::collideWithClock(Clock& power) const
 	if (!power.isExpired()) {
 		ResourceManager::getResource().playSound("coin");
 		power.givePower();
-		if (GameBoard::m_timer.isRunning())
-			GameBoard::m_timer.restart(sf::seconds(4 * 60.f));
+		m_session.remaining = Session::stageTicks;
 	}
 }
 
@@ -184,7 +184,7 @@ void Robot::collideWithPotion(Potion& power)
 		ResourceManager::getResource().playSound("coin");
 		power.givePower();
 		m_potion = true;
-		GameBoard::m_powerUpsSprites[3].first = true;
+		m_session.upgrades[3] = true;
 	}
 }
 
@@ -213,7 +213,7 @@ void Robot::explode()
 {
 	if (!m_hit && !protectedNow()) {
 		m_animator.playAnimation("explode", true);
-		m_explodeClock.restart();
+		m_deathTicks = 60;
 		m_hit = true;
 		m_canMove = false;
 	}
@@ -222,7 +222,7 @@ void Robot::explode()
 ////////////////////////////////////////////////////////////
 bool Robot::isDead()
 {
-	if (m_explodeClock.getElapsedTime().asSeconds() > 2.f && m_hit) {
+	if (m_hit && --m_deathTicks <= 0) {
 		m_hit = false;
 		return true;
 	}

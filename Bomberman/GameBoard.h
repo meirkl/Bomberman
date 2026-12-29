@@ -58,11 +58,9 @@ public:
 
 
 	////////////////////////////////////////////////////////////
-	// Static member data
-	////////////////////////////////////////////////////////////
-	static thor::Timer m_timer;  ///< Stage timer
-	static size_t m_robotLives;  ///< Robot remaining lives 
-	static std::array<std::pair<bool, std::pair<sf::Sprite, sf::Sprite>>, 4> m_powerUpsSprites; ///< Power ups visual list
+private:
+	Session m_session;
+	std::array<std::pair<sf::Sprite, sf::Sprite>, 4> m_powerUpsSprites; ///< Power ups visual list
 
 private:
 	////////////////////////////////////////////////////////////
@@ -258,8 +256,7 @@ private:
 	Factory<DoorID, Door> m_doorFactory; ///<
 	Factory<EnemyID, Enemies> m_enemyFactory; ///<
 	GameInfo m_info; ///<
-	size_t m_score; ///<
-	bool m_pause; ///<
+
 	bool m_door; ///<
 	bool m_flood; ///<
 	bool m_arrowKeyPressed; ///<
@@ -309,7 +306,7 @@ void GameBoard::garbageCollector(std::vector<T>& vector)
 		[&](const auto& object)
 	{
 		if (object->isDead()) {
-			m_score += object->getScore();
+			m_session.score += object->getScore();
 			return true;
 		}
 		return false;

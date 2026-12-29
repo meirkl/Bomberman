@@ -48,6 +48,6 @@ protected:
 	float m_speed;
 	sf::Vector2f m_previousPosition;
 	std::weak_ptr<Tile> m_tile;
-	sf::Clock m_explodeClock;
+	int m_deathTicks = 0;
 	bool m_explode;
 };

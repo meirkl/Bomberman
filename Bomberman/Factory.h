@@ -43,11 +43,6 @@ template<> inline Factory<BricksID, Brick>::Factory()
 	registerit(TEMP_BRICK, [](const auto& position) -> std::unique_ptr<Brick> { return std::make_unique<SoftBrick>(position); });
 }
 
-template<> inline Factory<RobotID, Robot>::Factory()
-{
-	registerit(ROBOT, [](const auto& position) -> std::unique_ptr<Robot> { return std::make_unique<Robot>(position); });
-}
-
 template<> inline Factory<BombID, Bomb>::Factory()
 {
 	registerit(BOMB, [](const auto& position) -> std::unique_ptr<Bomb> { return std::make_unique<Bomb>(position); });
