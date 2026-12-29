@@ -28,7 +28,8 @@ class Executable {
     /// \brief Keeps the window open to display information
     ///
     ////////////////////////////////////////////////////////////
-    void showUntilBack(const std::function<void(sf::Vector2f)>& draw);
+    void showUntilBack(const std::function<void(sf::Vector2f)>& draw,
+                       const std::function<bool(const sf::Event&)>& handle = {});
 
   protected:
     sf::RenderWindow& m_window; ///< Display window
@@ -38,7 +39,7 @@ class Executable {
 
 class HighScore : public Executable {
   public:
-    explicit HighScore(sf::RenderWindow& window);
+    using Executable::Executable;
 
     void run() override;
 };

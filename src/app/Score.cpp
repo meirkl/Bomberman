@@ -2,9 +2,11 @@
 #include "app/Score.h"
 #include "app/Buttons.h"
 #include "infrastructure/ResourceManager.h"
-#include <charconv>
+#include "app/Executable.h"
+#include "infrastructure/ScoreRepository.h"
+#include "core/Session.h"
 #include <ctime>
-#include <fstream>
+#include <iostream>
 #include <format>
 
 namespace {
@@ -22,17 +24,20 @@ std::string formatted(size_t points) {
     return digits;
 }
 
-bool append(const sf::String& name, size_t points) {
+bool append(const sf::String& name, const Session& session, bool won) try {
     auto now = std::time(nullptr);
     auto date = std::localtime(&now);
     if (!date)
         return false;
     auto bytes = name.toUtf8();
-    std::ofstream out("Text/score.txt", std::ios::app);
-    out << std::format("\t\t\t{}/{}/{} {} - {}\n", date->tm_mday, date->tm_mon + 1, date->tm_year + 1900,
-                       std::string(bytes.begin(), bytes.end()), points);
-    out.close();
-    return bool(out);
+    ScoreRepository().save(
+        {std::format("{}/{}/{}", date->tm_mday, date->tm_mon + 1, date->tm_year + 1900),
+         std::string(bytes.begin(), bytes.end()), session.score,
+         RunStats{session.stage, session.ticks, won}});
+    return true;
+} catch (const std::exception& e) {
+    std::cerr << "Cannot save score: " << e.what() << '\n';
+    return false;
 }
 
 void trophy(sf::RenderTarget& t) {
@@ -116,16 +121,15 @@ struct Entry {
               ready ? C(255, 169, 29) : C(39, 56, 92));
         text("SAVE SCORE", 500, button.top + 43, 32, ready ? ink : sky);
         text("Skip and return to menu", 500, 803, 24, pressed == 2 ? gold : white);
-        text(failed ? "Save failed. Check file permissions and retry."
-                    : "ENTER   Save      /      ESC   Skip",
-             500, 868, 20, failed ? C(255, 148, 140) : sky);
+        text(failed ? "Save failed. Press Enter to retry." : "ENTER   Save      /      ESC   Skip", 500,
+             868, 20, failed ? C(255, 148, 140) : sky);
         t.display();
     }
 };
 } // namespace
 
-void enterScore(sf::RenderWindow& window, size_t points, bool won) {
-    Entry entry{points, won, {}};
+void enterScore(sf::RenderWindow& window, const Session& session, bool won) {
+    Entry entry{session.score, won, {}};
     auto hit = [&](int x, int y) {
         auto p = window.mapPixelToCoords({x, y});
         return save.contains(p) ? 1 : skip.contains(p) ? 2 : 0;
@@ -174,7 +178,7 @@ void enterScore(sf::RenderWindow& window, size_t points, bool won) {
             if (action == 1 && !entry.name.isEmpty()) {
                 while (entry.name[entry.name.getSize() - 1] == ' ')
                     entry.name.erase(entry.name.getSize() - 1);
-                if (append(entry.name, points))
+                if (append(entry.name, session, won))
                     return;
                 entry.failed = true;
             }
@@ -183,21 +187,100 @@ void enterScore(sf::RenderWindow& window, size_t points, bool won) {
     }
 }
 
-std::string rankedScores() {
-    std::ifstream in("Text/score.txt");
-    std::vector<std::pair<size_t, std::string>> rows;
-    for (std::string line; std::getline(in, line);) {
-        auto pos = line.rfind(" - ");
-        if (pos == std::string::npos)
-            continue;
-        size_t points;
-        auto parsed = std::from_chars(line.data() + pos + 3, line.data() + line.size(), points);
-        if (parsed.ec == std::errc{})
-            rows.emplace_back(points, line);
+namespace {
+constexpr size_t perPage = 6;
+
+void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows, size_t page,
+                 bool failed) {
+    const float scale = std::min(size.x / 1380, size.y / 1000);
+    const auto extent = size / scale;
+    // Offset the results trophy into the header.
+    t.setView(sf::View({500, 590}, extent));
+    panel(t, {500 - extent.x / 2, 590 - extent.y / 2, extent.x, extent.y}, 0, {16, 32, 64}, {4, 9, 22});
+    trophy(t);
+    t.setView(sf::View({690, 500}, extent));
+    auto text = [&](const sf::String& s, float x, float y, float h, C c, bool center = true) {
+        arcade::label(t, scale, s, x, y, h, c, center);
+    };
+    text("HIGH SCORES", 690, 218, 64, gold);
+    if (rows.empty()) {
+        text(failed ? "Could not load scores" : "No scores yet", 690, 490, 43, white);
+        text(failed ? "Return to the menu and try again."
+                    : "Save your score after a game to appear here.",
+             690, 558, 27, sky);
+        return;
     }
-    std::stable_sort(rows.begin(), rows.end(), [](auto& a, auto& b) { return a.first > b.first; });
-    std::string result;
-    for (auto& row : rows)
-        result += row.second + '\n';
-    return result;
+    const size_t first = page * perPage;
+    const size_t count = std::min(perPage, rows.size() - first);
+    const float height = 108 + 86 * count;
+    panel(t, {90, 298, 1200, height}, 30, ink, {3, 7, 17});
+    panel(t, {90, 288, 1200, height}, 30, {89, 121, 179}, {39, 62, 106});
+    panel(t, {93, 291, 1194, height - 6}, 28, {29, 48, 86}, {12, 22, 47});
+    text("RANK", 198, 333, 22, sky);
+    text("PLAYER", 298, 333, 22, sky, false);
+    text("DATE", 842, 333, 22, sky);
+    text("SCORE", 1128, 333, 22, sky);
+    const C medals[] = {gold, {201, 222, 250}, {255, 166, 108}};
+    for (size_t i = 0; i < count; ++i) {
+        const auto& row = rows[first + i];
+        const float y = 411 + 86 * i;
+        const auto rank = first + i;
+        const C accent = rank < 3 ? medals[rank] : sky;
+        if (rank == 0) {
+            panel(t, {118, y - 39, 1144, 78}, 13, gold, {237, 149, 32});
+            panel(t, {121, y - 36, 1138, 72}, 11, {62, 58, 60}, {38, 35, 45});
+        } else
+            panel(t, {118, y - 39, 1144, 78}, 13, {26, 43, 78}, {19, 33, 63});
+        if (rank < 3)
+            panel(t, {165, y - 26, 66, 52}, 11, accent, medals[rank]);
+        text(std::to_string(rank + 1), 198, y, 29, rank < 3 ? ink : sky);
+        auto name = sf::String::fromUtf8(row.name.begin(), row.name.end());
+        if (name.getSize() > 18)
+            name = name.substring(0, 17) + "…";
+        text(name, 298, y, name.getSize() > 12 ? 23 : 31, white, false);
+        text(row.date, 842, y, 25, sky);
+        auto points = formatted(row.points);
+        text(points, 1128, y, std::min(34.f, 365.f / points.size()), rank == 0 ? gold : white);
+    }
+    const auto pages = (rows.size() + perPage - 1) / perPage;
+    if (pages > 1)
+        text(std::format("Page {} of {}      /      Arrow keys or scroll", page + 1, pages), 690, 953,
+             23, sky);
+    else
+        text(count == 1 ? "1 saved score" : std::format("{} saved scores", count), 690, 335 + height, 23,
+             sky);
+}
+} // namespace
+
+void HighScore::run() {
+    std::vector<ScoreRow> rows;
+    bool failed = false;
+    try {
+        rows = ScoreRepository().ranked();
+    } catch (const std::exception& e) {
+        std::cerr << "Cannot load scores: " << e.what() << '\n';
+        failed = true;
+    }
+    size_t page = 0;
+    showUntilBack([&](P size) { leaderboard(m_window, size, rows, page, failed); },
+                  [&](const sf::Event& e) {
+                      int direction = 0;
+                      if (e.type == sf::Event::MouseWheelScrolled)
+                          direction = e.mouseWheelScroll.delta < 0 ? 1 : -1;
+                      if (e.type == sf::Event::KeyPressed) {
+                          using K = sf::Keyboard;
+                          if (e.key.code == K::Right || e.key.code == K::Down ||
+                              e.key.code == K::PageDown)
+                              direction = 1;
+                          if (e.key.code == K::Left || e.key.code == K::Up || e.key.code == K::PageUp)
+                              direction = -1;
+                      }
+                      if (direction > 0 && (page + 1) * perPage < rows.size())
+                          ++page;
+                      else if (direction < 0 && page > 0)
+                          --page;
+                      else
+                          return false;
+                      return true;
+                  });
 }

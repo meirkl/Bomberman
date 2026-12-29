@@ -8,11 +8,21 @@ The game opens in a resizable macOS window. Use the native red, yellow and green
 
 Choose **Play** with the mouse or use ↑/↓ or W/S and Enter. Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
 
-After a win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving.
+After a win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving. In High Score, use the arrow keys or mouse wheel to browse pages.
 
 The stage map marks you in gold and enemies in red. The light frame shows the visible part of the level. Collected power-ups light up in the sidebar. The timer turns red for the final 30 seconds.
 
 Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable tiles, lines show planned routes, and gold squares mark immediate destinations. Orange marks a predicted blast. Red means a blast is due within one second. The overlay also shows hitboxes, frame rate, average frame time, enemy count and bomb count.
+
+## Saved scores
+
+The first leaderboard visit or score save imports valid entries from `Bomberman/Text/score.txt` once. The original file stays intact. Future saves go to SQLite. Back up `scores.db` with the game closed.
+
+- macOS uses `~/Library/Application Support/Bomberman/scores.db`.
+- Windows uses `%LOCALAPPDATA%/Bomberman/scores.db`.
+- Linux uses `$XDG_DATA_HOME/Bomberman/scores.db`, defaulting to `~/.local/share/Bomberman/scores.db`.
+
+New scores include the stage reached, win or loss, and active simulation ticks (30 per second). Imported scores leave these fields empty. Ties keep their original save order.
 
 ## Versions
 
@@ -34,6 +44,7 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 | v2.2.1 | Native macOS window controls and resize handling |
 | v2.3 | Illustrated How to Play screen with controls, blast pattern and pickup effects |
 | v2.4 | In-window results, name entry and optional score saving |
+| v2.5 | SQLite leaderboard with one-time score migration, medal colors and paging |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -63,7 +74,13 @@ cmake --build .mac-build/headless --parallel
 ctest --test-dir .mac-build/headless --output-on-failure
 ```
 
-For graphical builds outside the Mac launcher, provide SFML 2.6 with graphics, window, audio and system modules. Run the executable from `Bomberman/` so its relative asset paths and local score file resolve correctly.
+CMake requires SQLite 3 development headers and the library, included with the macOS SDK. For graphical builds outside the Mac launcher, provide SFML 2.6 with graphics, window, audio and system modules. Run the executable from `Bomberman/` so its relative asset paths and legacy score file resolve correctly.
+
+## Design diagrams
+
+The [v2.5 architecture](docs/architecture.md) and [class diagrams](docs/architecture.md#classes) show how the game is organized. Follow the sequence diagrams for the [game loop](docs/architecture.md#game-loop), [enemy movement](docs/architecture.md#enemy-movement) and [score saving](docs/architecture.md#score-saving).
+
+Compare the [original class diagram in Mermaid](docs/original.md) with the current design. The [Visual Studio original](Bomberman/ClassDiagram.cd) is preserved.
 
 ## Source tour
 
@@ -74,6 +91,6 @@ For graphical builds outside the Mac launcher, provide SFML 2.6 with graphics, w
 | `src/gameplay` | Player, enemies, contacts, power-ups, bombs and explosions |
 | `src/ai` | Blast forecasts, navigation fields and waypoint steering |
 | `src/rendering` | Sprite frames, HUD and debug overlay |
-| `src/infrastructure` | Resource loading, level files and enemy definitions |
+| `src/infrastructure` | SQLite score storage, resource loading, level files and enemy definitions |
 
 The app converts keyboard events to `Input` and calls `Simulation::step` once per active tick. Outcomes signal a retry, level change, win or loss. Rendering and audio read the resulting state. See `tests/SimulationTests.cpp` for real-level examples and `tests/CampaignTests.cpp` for a small two-stage fixture.

@@ -1,8 +1,6 @@
 #include "app/Executable.h"
 #include "infrastructure/ResourceManager.h"
-#include <SFML/Graphics/Text.hpp>
 #include <SFML/Window/Event.hpp>
-#include "app/Score.h"
 
 Executable::Executable(sf::RenderWindow& window) : m_window(window) {}
 
@@ -25,7 +23,8 @@ void Executable::drawBack() {
     m_window.setView(previous);
 }
 
-void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw) {
+void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw,
+                               const std::function<bool(const sf::Event&)>& handle) {
     while (m_window.isOpen()) {
         sf::Vector2f size(m_window.getSize());
         m_window.setView(sf::View(sf::FloatRect({0, 0}, size)));
@@ -53,25 +52,11 @@ void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw) {
                     ResourceManager::getResource().playSound("click");
                     return;
                 }
+                break;
             default:;
             }
+            if (handle && handle(event))
+                break;
         }
     }
-}
-
-HighScore::HighScore(sf::RenderWindow& window) : Executable(window) {}
-
-void HighScore::run() {
-    auto scores = rankedScores();
-    sf::Text text(sf::String::fromUtf8(scores.begin(), scores.end()),
-                  ResourceManager::getResource().getSideBarFont());
-    text.setCharacterSize(25u);
-    sf::Sprite background(ResourceManager::getResource().getTexture("help_background"));
-    showUntilBack([&](sf::Vector2f size) {
-        background.setScale(size.x / background.getLocalBounds().width,
-                            size.y / background.getLocalBounds().height);
-        m_window.draw(background);
-        text.setPosition(30.f, backBounds().top + backBounds().height + 18.f);
-        m_window.draw(text);
-    });
 }

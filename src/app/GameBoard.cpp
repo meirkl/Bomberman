@@ -160,5 +160,5 @@ void GameBoard::drawWorld() {
 
 void GameBoard::endGame(bool won) {
     ResourceManager::getResource().stopSound("music");
-    enterScore(m_window, game.state().score, won);
+    enterScore(m_window, game.state(), won);
 }
