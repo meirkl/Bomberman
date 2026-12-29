@@ -1,0 +1,55 @@
+classDiagram
+    direction LR
+    class Dispatcher["Dispatcher&lt;T, S&gt;"]
+    class Factory["Factory&lt;ID, T&gt;"]
+    class Score
+    class SmartMove
+    class LevelLoader
+    class Menu
+    class ResourceManager
+    class GameInfo {
+        <<struct>>
+    }
+    class Tile {
+        <<struct>>
+    }
+    StaticObject <|-- Bomb
+    StaticObject <|-- Brick
+    Brick <|-- HardBrick
+    Brick <|-- SoftBrick
+    Buttons <|-- StartButton
+    Buttons <|-- HighScoreButton
+    Buttons <|-- HelpButton
+    Buttons <|-- ExitButton
+    Buttons <|-- MenuButton
+    StaticObject <|-- Door
+    GameObject <|-- DynamicObject
+    DynamicObject <|-- Enemies
+    Enemies <|-- Barom
+    Enemies <|-- Onil
+    Enemies <|-- Minvo
+    Enemies <|-- Pass
+    Enemies <|-- Pontan
+    Enemies <|-- Master
+    Enemies <|-- Altair
+    SmartEnemy <|-- Altair
+    StaticObject <|-- Explosion
+    Explosion <|-- CenterExplosion
+    Explosion <|-- UpExplosion
+    Explosion <|-- DownExplosion
+    Explosion <|-- RightExplosion
+    Explosion <|-- LeftExplosion
+    Explosion <|-- VerticalExplosion
+    Explosion <|-- HorizontalExplosion
+    Executable <|-- GameBoard
+    Executable <|-- HighScore
+    Executable <|-- Instructions
+    StaticObject <|-- PowerUps
+    PowerUps <|-- BombPower
+    PowerUps <|-- BombIncrease
+    PowerUps <|-- Skate
+    PowerUps <|-- Heart
+    PowerUps <|-- Clock
+    PowerUps <|-- Potion
+    DynamicObject <|-- Robot
+    GameObject <|-- StaticObject

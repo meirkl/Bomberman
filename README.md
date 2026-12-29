@@ -80,7 +80,7 @@ CMake requires SQLite 3 development headers and the library, included with the m
 
 The [v2.5 architecture](docs/architecture.md) and [class diagrams](docs/architecture.md#classes) show how the game is organized. Follow the sequence diagrams for the [game loop](docs/architecture.md#game-loop), [enemy movement](docs/architecture.md#enemy-movement) and [score saving](docs/architecture.md#score-saving).
 
-The [original Visual Studio class diagram](Bomberman/ClassDiagram.cd) is preserved for comparison.
+Compare the [original class diagram in Mermaid](docs/original.md) with the current design. The [Visual Studio original](Bomberman/ClassDiagram.cd) is preserved.
 
 ## Source tour
 

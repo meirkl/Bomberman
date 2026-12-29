@@ -2,7 +2,7 @@
 
 [Architecture](#architecture) · [Classes](#classes) · [Game loop](#game-loop) · [Enemy movement](#enemy-movement) · [Score saving](#score-saving)
 
-The [original Visual Studio class diagram](../Bomberman/ClassDiagram.cd) documents the college project. These diagrams follow the C++23 code built by [CMake](../CMakeLists.txt).
+The [original Visual Studio class diagram](../Bomberman/ClassDiagram.cd) documents the college project. [View it in Mermaid](original.md). These diagrams follow the C++23 code built by [CMake](../CMakeLists.txt).
 
 ## Architecture
 
