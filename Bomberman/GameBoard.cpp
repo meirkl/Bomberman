@@ -88,10 +88,14 @@ void GameBoard::run()
 {
 	ResourceManager::getResource().playSound("music");
 	while (m_window.isOpen()) {
+		const auto remaining = m_timePerFrame - m_deltaTime - m_clock.getElapsedTime();
+		if (remaining > sf::Time::Zero)
+			sf::sleep(remaining);
+
 		m_elapsedTime = m_clock.restart();
 		m_deltaTime += m_elapsedTime;
 
-		while (m_deltaTime > m_timePerFrame) {
+		while (m_deltaTime >= m_timePerFrame) {
 			m_deltaTime -= m_timePerFrame;
 			if (m_robot->isDead()) {
 				ResourceManager::getResource().stopSound("music");
