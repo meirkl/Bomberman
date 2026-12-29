@@ -56,7 +56,7 @@ class Renderer {
         if (bomb)
             r.left += r.width * frame(3);
         if (auto flame = dynamic_cast<Explosion*>(obj))
-            r.left += r.width * ((24 - flame->remaining()) / 6);
+            r = flame->animationFrame();
         if (dynamic_cast<Door*>(obj))
             r.left += r.width * frame(4);
         sprite(*obj, r);

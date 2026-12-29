@@ -196,7 +196,11 @@ void Simulation::explodeBombs() {
             m_robot->returnBomb();
             m_session.detonated = true;
         }
-        tile.setObject(std::make_unique<Explosion>(cell.shape, tile.getPosition()));
+        if (auto flame = dynamic_cast<Explosion*>(tile.getObject()))
+            flame->add(cell.shape);
+        else
+            tile.setObject(
+                std::make_unique<Explosion>(cell.shape, tile.getPosition(), cell.kind == Kind::Bomb));
         cell.kind = Kind::Flame;
     }
 }
