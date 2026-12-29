@@ -8,16 +8,16 @@ option(BUILD_GAME "Build the graphical application" ON)
 set(DEPS "${CMAKE_CURRENT_SOURCE_DIR}/.mac-build")
 set(SFML_ROOT "${DEPS}/SFML-2.6.2" CACHE PATH "SFML 2.6 installation")
 set(GAME "${CMAKE_CURRENT_SOURCE_DIR}/Bomberman")
-include_directories("${GAME}")
+include_directories("${CMAKE_CURRENT_SOURCE_DIR}/src")
 include_directories(SYSTEM "${SFML_ROOT}/include" "${GAME}/3rdPartyLibs/include")
-add_library(simulation Bomberman/EnemyCatalog.cpp
-    Bomberman/SmartMove.cpp Bomberman/SmartEnemy.cpp Bomberman/Simulation.cpp
-    Bomberman/Robot.cpp Bomberman/Enemies.cpp Bomberman/Tile.cpp Bomberman/LevelLoader.cpp
-    Bomberman/Brick.cpp Bomberman/Explosion.cpp Bomberman/Door.cpp Bomberman/PowerUps.cpp
-    Bomberman/StaticObject.cpp Bomberman/DynamicObject.cpp Bomberman/Bomb.cpp)
+add_library(simulation src/infrastructure/EnemyCatalog.cpp
+    src/ai/SmartMove.cpp src/ai/SmartEnemy.cpp src/core/Simulation.cpp
+    src/gameplay/Robot.cpp src/gameplay/Enemies.cpp src/core/Tile.cpp src/infrastructure/LevelLoader.cpp
+    src/gameplay/Brick.cpp src/gameplay/Explosion.cpp src/gameplay/Door.cpp src/gameplay/PowerUps.cpp
+    src/gameplay/StaticObject.cpp src/gameplay/DynamicObject.cpp src/gameplay/Bomb.cpp)
 if(BUILD_GAME)
-    add_executable(Bomberman Bomberman/Main.cpp Bomberman/GameBoard.cpp Bomberman/Menu.cpp
-                   Bomberman/Executable.cpp Bomberman/Buttons.cpp Bomberman/Score.cpp Bomberman/ResourceManager.cpp)
+    add_executable(Bomberman src/app/Main.cpp src/rendering/Hud.cpp src/rendering/DebugOverlay.cpp src/app/GameBoard.cpp src/app/Menu.cpp
+                   src/app/Executable.cpp src/app/Buttons.cpp src/app/Score.cpp src/infrastructure/ResourceManager.cpp)
     if(APPLE AND EXISTS "${DEPS}/runtime/libsfml-system.dylib")
         target_link_directories(Bomberman PRIVATE "${DEPS}/runtime")
         set_target_properties(Bomberman PROPERTIES BUILD_RPATH "@executable_path/../runtime")
