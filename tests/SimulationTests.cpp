@@ -49,5 +49,9 @@ int main() {
     grid.append(std::make_unique<Explosion>(DOWN_EXPLOSION, sf::Vector2f{}));
     resolveContacts(grid, r);
     assert(r.dying() == 60);
+    s.lives = 1;
+    grid.at(0).setObject(std::make_unique<Heart>(sf::Vector2f{}));
+    resolveContacts(grid, r);
+    assert(s.lives == 1);
     std::cout << "Three stages, bombs, pause, respawn, pickups and collision passed\n";
 }

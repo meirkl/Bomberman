@@ -22,6 +22,8 @@ inline void collect(Robot& player, PowerUps& power) {
 }
 
 inline void resolveContacts(Grid& grid, DynamicObject& actor) {
+    if (actor.dying())
+        return;
     const auto r = actor.getGlobalBounds();
     auto player = dynamic_cast<Robot*>(&actor);
     auto enemy = dynamic_cast<Enemies*>(&actor);
@@ -30,6 +32,8 @@ inline void resolveContacts(Grid& grid, DynamicObject& actor) {
     for (int y = std::max(0, int(r.top / Grid::side)); y <= bottom; ++y) {
         for (int x = std::max(0, int(r.left / Grid::side)); x <= right; ++x) {
             auto obj = grid.at(y * grid.width() + x).getObject();
+            if (actor.dying())
+                return;
             if (!obj || !actor.collide(*obj))
                 continue;
             if (dynamic_cast<Explosion*>(obj))

@@ -143,7 +143,7 @@ void Simulation::moveRobot(Direction m_robotDirection) {
 
     resolveContacts(m_tiles, *m_robot);
     for (const auto& enemy : m_enemies)
-        if (m_robot->collide(*enemy))
+        if (!enemy->dying() && m_robot->collide(*enemy))
             m_robot->collideWithEnemy();
 }
 
