@@ -96,6 +96,12 @@ void GameBoard::run()
 
 		while (m_deltaTime >= m_timePerFrame) {
 			m_deltaTime -= m_timePerFrame;
+			const bool wasPaused = m_pause;
+			if (!processGameEvents()) return;
+			if (m_pause) {
+				if (!wasPaused) display();
+				continue;
+			}
 			if (m_robot->isDead()) {
 				ResourceManager::getResource().stopSound("music");
 				if (m_robotLives == 1) {
@@ -118,14 +124,11 @@ void GameBoard::run()
 				}
 				completeLevel();
 			}
-			if (!processGameEvents()) return;
-			if (!m_pause) {
-				moveRobot();
-				setCenter();
-				moveEnemies();
-				explodeBombs();
-				garbageCollector(m_enemies);
-			}
+			moveRobot();
+			setCenter();
+			moveEnemies();
+			explodeBombs();
+			garbageCollector(m_enemies);
 			display();
 		}
 	}
