@@ -3,9 +3,10 @@
 #include "app/Buttons.h"
 #include "infrastructure/ResourceManager.h"
 #include "app/Executable.h"
-#include "app/Leaderboard.h"
+#include "infrastructure/ScoreRepository.h"
+#include "core/Session.h"
 #include <ctime>
-#include <fstream>
+#include <iostream>
 #include <format>
 
 namespace {
@@ -23,17 +24,20 @@ std::string formatted(size_t points) {
     return digits;
 }
 
-bool append(const sf::String& name, size_t points) {
+bool append(const sf::String& name, const Session& session, bool won) try {
     auto now = std::time(nullptr);
     auto date = std::localtime(&now);
     if (!date)
         return false;
     auto bytes = name.toUtf8();
-    std::ofstream out("Text/score.txt", std::ios::app);
-    out << std::format("\t\t\t{}/{}/{} {} - {}\n", date->tm_mday, date->tm_mon + 1, date->tm_year + 1900,
-                       std::string(bytes.begin(), bytes.end()), points);
-    out.close();
-    return bool(out);
+    ScoreRepository().save(
+        {std::format("{}/{}/{}", date->tm_mday, date->tm_mon + 1, date->tm_year + 1900),
+         std::string(bytes.begin(), bytes.end()), session.score,
+         RunStats{session.stage, session.ticks, won}});
+    return true;
+} catch (const std::exception& e) {
+    std::cerr << "Cannot save score: " << e.what() << '\n';
+    return false;
 }
 
 void trophy(sf::RenderTarget& t) {
@@ -117,16 +121,15 @@ struct Entry {
               ready ? C(255, 169, 29) : C(39, 56, 92));
         text("SAVE SCORE", 500, button.top + 43, 32, ready ? ink : sky);
         text("Skip and return to menu", 500, 803, 24, pressed == 2 ? gold : white);
-        text(failed ? "Save failed. Check file permissions and retry."
-                    : "ENTER   Save      /      ESC   Skip",
-             500, 868, 20, failed ? C(255, 148, 140) : sky);
+        text(failed ? "Save failed. Press Enter to retry." : "ENTER   Save      /      ESC   Skip", 500,
+             868, 20, failed ? C(255, 148, 140) : sky);
         t.display();
     }
 };
 } // namespace
 
-void enterScore(sf::RenderWindow& window, size_t points, bool won) {
-    Entry entry{points, won, {}};
+void enterScore(sf::RenderWindow& window, const Session& session, bool won) {
+    Entry entry{session.score, won, {}};
     auto hit = [&](int x, int y) {
         auto p = window.mapPixelToCoords({x, y});
         return save.contains(p) ? 1 : skip.contains(p) ? 2 : 0;
@@ -175,7 +178,7 @@ void enterScore(sf::RenderWindow& window, size_t points, bool won) {
             if (action == 1 && !entry.name.isEmpty()) {
                 while (entry.name[entry.name.getSize() - 1] == ' ')
                     entry.name.erase(entry.name.getSize() - 1);
-                if (append(entry.name, points))
+                if (append(entry.name, session, won))
                     return;
                 entry.failed = true;
             }
@@ -187,7 +190,8 @@ void enterScore(sf::RenderWindow& window, size_t points, bool won) {
 namespace {
 constexpr size_t perPage = 6;
 
-void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows, size_t page) {
+void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows, size_t page,
+                 bool failed) {
     const float scale = std::min(size.x / 1380, size.y / 1000);
     const auto extent = size / scale;
     // Offset the results trophy into the header.
@@ -200,8 +204,10 @@ void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows,
     };
     text("HIGH SCORES", 690, 218, 64, gold);
     if (rows.empty()) {
-        text("No scores yet", 690, 490, 43, white);
-        text("Save your score after a game to appear here.", 690, 558, 27, sky);
+        text(failed ? "Could not load scores" : "No scores yet", 690, 490, 43, white);
+        text(failed ? "Return to the menu and try again."
+                    : "Save your score after a game to appear here.",
+             690, 558, 27, sky);
         return;
     }
     const size_t first = page * perPage;
@@ -247,10 +253,16 @@ void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows,
 } // namespace
 
 void HighScore::run() {
-    std::ifstream in("Text/score.txt");
-    const auto rows = rankedScores(in);
+    std::vector<ScoreRow> rows;
+    bool failed = false;
+    try {
+        rows = ScoreRepository().ranked();
+    } catch (const std::exception& e) {
+        std::cerr << "Cannot load scores: " << e.what() << '\n';
+        failed = true;
+    }
     size_t page = 0;
-    showUntilBack([&](P size) { leaderboard(m_window, size, rows, page); },
+    showUntilBack([&](P size) { leaderboard(m_window, size, rows, page, failed); },
                   [&](const sf::Event& e) {
                       int direction = 0;
                       if (e.type == sf::Event::MouseWheelScrolled)

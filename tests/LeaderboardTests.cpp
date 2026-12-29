@@ -1,15 +1,38 @@
-#include "app/Leaderboard.h"
+#include "infrastructure/ScoreRepository.h"
 #include <cassert>
-#include <sstream>
+#include <fstream>
+#include <chrono>
 
 int main() {
-    std::istringstream data("\nmalformed\n1/1/2025 bad - 400xyz\n"
-                            "\t\t29/6/2017 one has no name - 0\r\n"
-                            "1/1/2025 Zoë - A - 100\n2/1/2025 B - 100\n"
-                            "3/1/2025 C - 54100\n");
-    auto rows = rankedScores(data);
-    assert(rows.size() == 4 && rows[0].points == 54100);
+    namespace fs = std::filesystem;
+    auto dir = fs::path("score-test-" +
+                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directory(dir);
+    auto db = dir / "data/scores.db", legacy = dir / "score.txt";
+    std::ofstream(legacy) << "\nmalformed\n1/1/2025 bad - 400xyz\n"
+                             "\t\t29/6/2017 one has no name - 0\r\n"
+                             "1/1/2025 Zoë - A - 100\n2/1/2025 B - 100\n"
+                             "3/1/2025 C - 54100\n";
+    const auto bytes = fs::file_size(legacy);
+    auto rows = ScoreRepository(db, legacy).ranked();
+    assert(rows.size() == 4 && rows[0].points == 54100 && !rows[0].stats);
     assert(rows[1].name == "Zoë - A" && rows[2].name == "B");
     assert(rows[3].date == "29/6/2017" && rows[3].name == "one has no name" && rows[3].points == 0);
-    assert(rankedScores(data).empty());
+    ScoreRepository(db, legacy).save({"1/2/2026", "O'Brien", 54100, RunStats{3, 10302, true}});
+    rows = ScoreRepository(db, legacy).ranked();
+    assert(rows.size() == 5 && rows[1].name == "O'Brien" && rows[1].stats);
+    assert(rows[1].stats->won && rows[1].stats->stage == 3 && rows[1].stats->ticks == 10302);
+    assert(fs::file_size(legacy) == bytes);
+    assert(ScoreRepository(dir / "new.db", dir / "missing").ranked().empty());
+    if constexpr (sizeof(size_t) == 8) {
+        std::ofstream(legacy, std::ios::app) << "1/1/2015 overflow - 18446744073709551615\n";
+        try {
+            ScoreRepository fail(dir / "retry.db", legacy);
+            assert(false);
+        } catch (const std::overflow_error&) {
+        }
+        fs::resize_file(legacy, bytes);
+        assert(ScoreRepository(dir / "retry.db", legacy).ranked().size() == 4);
+    }
+    fs::remove_all(dir);
 }
