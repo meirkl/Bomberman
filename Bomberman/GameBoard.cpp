@@ -182,6 +182,9 @@ void GameBoard::loadLevel()
 	setCenter();
 	m_timer.restart(sf::seconds(4.f * 60.f));
 	m_flood = false;
+	// The stage title is a blocking screen, not two seconds of simulation.
+	m_deltaTime = sf::Time::Zero;
+	m_clock.restart();
 }
 
 
