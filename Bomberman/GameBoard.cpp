@@ -127,7 +127,7 @@ void GameBoard::run()
 			moveRobot();
 			setCenter();
 			explodeBombs();
-			if (m_debug) m_routes.build(m_blast, cellAt(m_robot->collisionCenter()));
+			m_nav.update(m_blast, cellAt(m_robot->collisionCenter()), m_arrowKeyPressed ? m_robotDirection : STAND);
 			moveEnemies();
 			garbageCollector(m_enemies);
 			updateAnimations();
@@ -164,11 +164,13 @@ void GameBoard::loadLevel()
 
 	m_enemies = m_loader.getEnemies();
 
+	// Alternate pursuit and interception when a level has multiple hunters.
+	int hunters = 0;
 	for (auto& enemy : m_enemies) {
-		auto smartEnemy = dynamic_cast<SmartEnemy*>(enemy.get());
-		if (smartEnemy) {
-			smartEnemy->setRobotPtr(m_robot);
-		}
+		if (dynamic_cast<Altair*>(enemy.get()) && ++hunters % 2 == 0)
+			enemy->navigation.behavior = Behavior::Flank;
+		if (!dynamic_cast<Master*>(enemy.get()))
+			enemy->setSpeed(96.f + 12.f * (LevelLoader::m_stage - 1));
 	}
 	m_tiles = m_loader.getBoard();
 
@@ -338,8 +340,17 @@ void GameBoard::moveRobot()
 void GameBoard::moveEnemies()
 {
 	for (const auto& enemy : m_enemies) {
-		setPlayersTile(enemy);
-		enemy->tryToMove(sf::Vector2f(1.f, 1.f) * m_timePerFrame.asSeconds());
+		const float dt = m_timePerFrame.asSeconds();
+		auto& ai = enemy->navigation;
+		if (ai.behavior == Behavior::Wander) {
+			enemy->tryToMove({ dt, dt });
+		}
+		else {
+			const auto center = enemy->collisionCenter();
+			const auto delta = ai.nextStep(m_nav, m_blast, cellAt(center), center,
+				m_tiles.front().front()->getRect().width, enemy->getSpped() * dt);
+			enemy->steer(delta);
+		}
 		checkStaticCollisions(m_tiles, enemy);
 	}
 }
@@ -624,7 +635,7 @@ void GameBoard::drawDebug()
 		const auto& tile = m_tiles[i / m_blast.width][i % m_blast.width];
 		if (c.kind == BlastMap::Kind::Bomb) ++bombs;
 		if (auto obj = tile->getObject()) box(obj->getGlobalBounds(), { 255, 255, 255, 90 });
-		if (i < int(m_routes.distance.size()) && m_routes.distance[i] >= 0) {
+		if (i < int(m_nav.chase.distance.size()) && m_nav.chase.distance[i] >= 0) {
 			++visited;
 			marker.setSize({ 5, 5 });
 			marker.setPosition(center(i) - sf::Vector2f(2.5f, 2.5f));
@@ -642,11 +653,19 @@ void GameBoard::drawDebug()
 	for (const auto& enemy : m_enemies) {
 		box(enemy->getGlobalBounds(), gold);
 		int i = cellAt(enemy->collisionCenter());
-		if (i < 0 || i >= int(m_routes.next.size())) continue;
+		if (i < 0 || i >= int(m_nav.chase.next.size())) continue;
+		const auto& ai = enemy->navigation;
+		if (ai.behavior == Behavior::Wander) continue;
+		const auto& route = ai.route(m_nav, m_blast, i);
+		const int target = ai.destination;
 		sf::VertexArray path(sf::LineStrip);
-		for (int j = i; j >= 0; j = m_routes.next[j]) path.append({ center(j), cyan });
+		path.append({ enemy->collisionCenter(), cyan });
+		if (target >= 0) path.append({ center(target), cyan });
+		if (target >= 0 && (ai.behavior != Behavior::Evade || Navigation::urgent(m_blast.cells[i]))) {
+			for (int j = route.next[target]; j >= 0; j = route.next[j])
+				path.append({ center(j), cyan });
+		}
 		m_window.draw(path);
-		auto target = m_routes.next[i];
 		if (target >= 0) {
 			auto p = center(target);
 			box({ p.x - 8, p.y - 8, 16, 16 }, gold);

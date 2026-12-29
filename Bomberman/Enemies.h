@@ -36,6 +36,8 @@ public:
 	////////////////////////////////////////////////////////////
 	void playAnimation(const int direction) override;
 
+	SmartMove navigation;
+	void steer(const sf::Vector2f& delta);
 	void tryToMove(const sf::Vector2f& offset) override;
 	void collideWithBrick() override;
 	void collideWithDoor() override;
@@ -92,9 +94,7 @@ private:
 	size_t m_lives;
 };
 
-class Altair : public Enemies, public SmartEnemy {
+class Altair : public Enemies {
 public:
 	explicit Altair(const sf::Vector2f& position);
-	void tryToMove(const sf::Vector2f& offset) override;
-	void collideWithBrick() override;
 };

@@ -1,68 +1,96 @@
-// Run from the repository root on macOS, without linking the graphics runtime:
-// clang++ -std=c++14 -IBomberman -isystem Bomberman/3rdPartyLibs/include -Wl,-dead_strip tests/SmartMoveTests.cpp Bomberman/SmartMove.cpp Bomberman/Tile.cpp -o /tmp/smart-tests && /tmp/smart-tests
 #include "SmartMove.h"
+#include <SFML/Graphics/Rect.hpp>
 #include <cassert>
+#include <cmath>
 #include <iostream>
 
 using Point = sf::Vector2f;
-
-static auto tile(Point center)
-{
-	return std::make_shared<Tile>(sf::FloatRect(center.x - 30, center.y - 30, 60, 60));
-}
+using Kind = BlastMap::Kind;
 
 static void repeatedSearch()
 {
-	auto robot = tile({ 30, 30 });
-	auto enemy = tile({ 90, 30 });
-	SmartMove move;
-	robot->addAdjacent({ RIGHT, enemy });
-	move.BFS(robot, enemy);
-	assert(move.pathExist());
-	robot->m_adjacencyList.clear();
-	move.BFS(robot, enemy);
-	assert(!move.pathExist());
-	robot->addAdjacent({ RIGHT, enemy });
-	move.BFS(robot, enemy);
-	assert(move.pathExist());
+	BlastMap map;
+	map.width = 3;
+	map.cells.resize(3);
+	Navigation nav;
+	assert(nav.update(map, 0, STAND));
+	assert(nav.chase.next[2] == 1);
+	assert(!nav.update(map, 0, STAND));
+	map.cells[1].kind = Kind::Wall;
+	assert(nav.update(map, 0, STAND));
+	assert(nav.chase.next[2] == -1);
+	map.cells[1].kind = Kind::Floor;
+	assert(nav.update(map, 0, STAND));
+	assert(nav.chase.next[2] == 1);
+}
+
+static void tactics()
+{
+	BlastMap map;
+	map.width = 7;
+	map.cells.resize(21);
+	Navigation nav;
+	nav.update(map, 8, RIGHT);
+	SmartMove ai;
+	ai.behavior = Behavior::Hunt;
+	assert(ai.choose(nav, map, 10) == 9);
+	ai.behavior = Behavior::Ambush;
+	assert(ai.choose(nav, map, 10) == 11);
+	ai.behavior = Behavior::Flank;
+	assert(nav.flank.goal == 4 && ai.choose(nav, map, 11) == 4);
+	ai.behavior = Behavior::Evade;
+	assert(nav.chase.distance[ai.choose(nav, map, 10)] > nav.chase.distance[10]);
+	ai.behavior = Behavior::Ghost;
+	map.cells[9].kind = Kind::Box;
+	nav.update(map, 8, RIGHT);
+	assert(ai.choose(nav, map, 10) == 9);
+	assert(nav.chase.next[10] != 9);
+	map.cells[9].kind = Kind::Wall;
+	nav.update(map, 8, RIGHT);
+	assert(ai.choose(nav, map, 10) != 9);
+
+	map.cells.assign(21, {});
+	map.cells[9] = { Kind::Bomb, 46 };
+	map.forecast(2);
+	nav.update(map, 12, LEFT);
+	ai.behavior = Behavior::Hunt;
+	assert(ai.choose(nav, map, 10) == 11);
+	map.cells[9].ticks = 45;
+	map.forecast(2);
+	assert(nav.update(map, 12, LEFT));
+	assert(ai.choose(nav, map, 10) == 3 || ai.choose(nav, map, 10) == 17);
+	assert(ai.choose(nav, map, 3) != 10);
+	ai.destination = 10;
+	auto retreat = ai.nextStep(nav, map, 3, {210,46}, 60, 4);
+	assert(retreat.y < 0);
 }
 
 static void corner(Point incoming, Point outgoing, float speed)
 {
-	const Point bend(150, 150);
-	const auto start = bend - incoming;
-	const auto end = bend + outgoing;
-	auto from = tile(start);
-	auto turn = tile(bend);
-	auto robot = tile(end);
-	// BFS traverses these two edges backwards from the robot.
-	auto reverse = [](Point v) {
-		return v.x > 0 ? LEFT : v.x < 0 ? RIGHT : v.y > 0 ? UP : DOWN;
-	};
-	robot->addAdjacent({ reverse(outgoing), turn });
-	turn->addAdjacent({ reverse(incoming), from });
-	auto wall = tile(start + outgoing);
+	const Point bend(150,150), start = bend - incoming, end = bend + outgoing;
+	auto index = [](Point p) { return int(p.y / 60) * 5 + int(p.x / 60); };
+	BlastMap map;
+	map.width = 5;
+	map.cells.assign(25, {Kind::Wall});
+	for (auto p : {start, bend, end}) map.cells[index(p)].kind = Kind::Floor;
+	Navigation nav;
+	nav.update(map, index(end), STAND);
 	SmartMove move;
-	// Altair spawns 10 pixels above the tile. Its scaled hitbox is 37.5 square.
+	move.behavior = Behavior::Hunt;
+	auto wallCenter = start + outgoing;
+	sf::FloatRect wall(wallCenter.x - 30, wallCenter.y - 30, 60, 60);
 	Point position = start - Point(30, 40);
-	const Point hitboxOffset(26.25f, 43.75f);
-	bool reachedBend = false;
+	bool turned = false;
 	for (int frame = 0; frame < 100; ++frame) {
-		const auto center = position + hitboxOffset;
-		if (center == bend) reachedBend = true;
-		if (center == end) {
-			assert(reachedBend);
-			return;
-		}
-		auto current = from->getRect().contains(center) ? from :
-			turn->getRect().contains(center) ? turn : robot;
-		auto delta = move.nextStep(robot, current, center, { speed, speed });
-		assert(move.pathExist());
+		const auto center = position + Point(26.25f, 43.75f);
+		if (center == bend) turned = true;
+		if (center == end) { assert(turned); return; }
+		auto delta = move.nextStep(nav, map, index(center), center, 60, speed);
 		assert(delta.x == 0 || delta.y == 0);
 		assert(std::abs(delta.x) + std::abs(delta.y) <= speed);
 		position += delta;
 		sf::FloatRect body(position.x + 7.5f, position.y + 25.f, 37.5f, 37.5f);
-		assert(!body.intersects(wall->getRect()));
+		assert(!body.intersects(wall));
 	}
 	assert(false && "Failed to reach the robot");
 }
@@ -70,7 +98,8 @@ static void corner(Point incoming, Point outgoing, float speed)
 int main()
 {
 	repeatedSearch();
-	for (float speed : { 3.99996f, 7.f }) {
+	tactics();
+	for (float speed : { 3.199968f, 3.599964f, 3.99996f, 7.f }) {
 		for (float x : { -60.f, 60.f }) {
 			for (float y : { -60.f, 60.f }) {
 				corner({ x, 0 }, { 0, y }, speed);
@@ -78,5 +107,5 @@ int main()
 			}
 		}
 	}
-	std::cout << "Repeated search and 16 corner cases passed.\n";
+	std::cout << "Route cache, tactics, danger avoidance and 32 turns passed\n";
 }

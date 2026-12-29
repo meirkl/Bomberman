@@ -236,7 +236,7 @@ private:
 	sf::Clock m_sampleClock;
 	int m_frames = 0;
 	float m_fps = 0;
-	Routes m_routes;
+	Navigation m_nav;
 	BlastMap m_blast;
 	sf::View m_view; ///< Game view
 	std::vector<std::vector<std::shared_ptr<Tile>>> m_tiles; ///< Game static object matrix
@@ -289,6 +289,7 @@ void GameBoard::checkStaticCollisions(const std::vector<T>& vector, const S& ptr
 	for (const auto& row : vector) {
 		for (const auto& tile : row) {
 			auto object = tile->getObject();
+			if (dynamic_cast<Pontan*>(ptr.get()) && dynamic_cast<SoftBrick*>(object)) continue;
 			if (object && ptr->collide(*object)) {
 				auto colideFunc = m_dispatcher.lookup(typeid(*ptr).name(), typeid(*object).name());
 				if (colideFunc)

@@ -11,19 +11,8 @@
 ////////////////////////////////////////////////////////////
 Tile::Tile(const sf::FloatRect& rect, std::unique_ptr<StaticObject>&& object)
 	: m_rect{ rect }
-	, m_status{ NOT_VISTED }
-	, m_discovery{ INT_MAX }
 	, m_staticObject(std::move(object))
 {
-}
-
-
-////////////////////////////////////////////////////////////
-void Tile::resetTile()
-{
-	m_status = NOT_VISTED;
-	m_discovery = INT_MAX;
-	m_parent = nullptr;
 }
 
 

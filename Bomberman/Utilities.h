@@ -56,7 +56,7 @@ enum Direction {
 	, STAND
 };
 
-constexpr char* SPRITE_SHEET = "sprite_sheet";
+constexpr const char* SPRITE_SHEET = "sprite_sheet";
 
 ////////////////////////////////////////////////////////////
 /// \brief game button numbers

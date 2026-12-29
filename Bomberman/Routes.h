@@ -1,27 +1,36 @@
 #pragma once
 #include "BlastMap.h"
 
-// Reverse BFS. Every reachable cell points one step closer to the goal.
+// A reverse BFS can serve every enemy pursuing the same destination.
 struct Routes {
 	std::vector<int> next, distance;
 	int goal = -1;
 
-	void build(const BlastMap& map, int target) {
-		goal = target;
+	template<class Passable>
+	void build(const BlastMap& map, std::vector<int> queue, Passable passable)
+	{
+		goal = queue.empty() ? -1 : queue.front();
 		next.assign(map.cells.size(), -1);
 		distance.assign(map.cells.size(), -1);
-		if (target < 0 || target >= int(next.size())) return;
-		std::vector<int> queue{ target };
-		distance[target] = 0;
+		for (int start : queue) distance[start] = 0;
 		for (size_t n = 0; n < queue.size(); ++n) {
 			int from = queue[n];
 			for (auto d : { UP, DOWN, RIGHT, LEFT }) {
 				int to = map.neighbor(from, d);
-				if (to < 0 || distance[to] >= 0 || map.cells[to].kind != BlastMap::Kind::Floor) continue;
+				if (to < 0 || distance[to] >= 0 || !passable(to)) continue;
 				next[to] = from;
 				distance[to] = distance[from] + 1;
 				queue.push_back(to);
 			}
 		}
 	}
+};
+
+struct Navigation {
+	Routes chase, ambush, flank, ghost, escape;
+	std::vector<unsigned char> terrain;
+	int width = 0;
+	Direction heading = STAND;
+	bool update(const BlastMap& map, int player, Direction facing);
+	static bool urgent(const BlastMap::Cell& c) { return c.ticks <= 45; }
 };
