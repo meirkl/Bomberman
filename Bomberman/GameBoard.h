@@ -337,13 +337,12 @@ void GameBoard::garbageCollector(std::vector<T>& vector)
 template <typename T>
 void GameBoard::setPlayersTile(const T& ptr)
 {
-	auto x = static_cast<float>(ptr->getTextureRect().width);
-	auto y = static_cast<float>(ptr->getTextureRect().height);
+	const auto center = ptr->collisionCenter();
 	for (const auto& row : m_tiles) {
 		auto tile = std::find_if(row.cbegin(), row.cend(),
 			[&](const auto& rect)
 		{
-			return rect->getRect().contains(ptr->getPosition() + sf::Vector2f(x, y));
+			return rect->getRect().contains(center);
 		});
 		if (tile != row.cend()) {
 			ptr->setTile(*tile);
