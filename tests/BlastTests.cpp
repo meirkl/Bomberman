@@ -1,0 +1,30 @@
+#include "BlastMap.h"
+#include <cassert>
+#include <iostream>
+
+int main()
+{
+	using K = BlastMap::Kind;
+	BlastMap map;
+	map.width = 7;
+	map.cells.resize(21);
+	map.cells[8] = { K::Bomb, 80 };
+	map.cells[10] = { K::Bomb, 40 };
+	map.cells[12] = { K::Bomb, 0 };
+	map.cells[3].kind = K::Wall;
+	map.cells[19].kind = K::Door;
+	map.forecast(2);
+	for (int i = 7; i <= 13; ++i) assert(map.cells[i].ticks == 0);
+	for (int i : { 3, 6, 14, 19 }) assert(map.cells[i].ticks == map.safe());
+	assert(map.cells[8].shape == CENTER_EXPLOSION);
+	assert(map.cells[17].ticks == 0);
+
+	map.cells.assign(21, {});
+	map.cells[7] = { K::Bomb, 12 };
+	map.cells[8].kind = K::Box;
+	map.cells[10] = { K::Bomb, 55 };
+	map.forecast(4);
+	assert(map.cells[8].ticks == 12);
+	assert(map.cells[9].ticks == 55 && map.cells[10].ticks == 55);
+	std::cout << "Chain timing, wall, door, box and edge tests passed\n";
+}

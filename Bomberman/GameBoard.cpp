@@ -126,8 +126,9 @@ void GameBoard::run()
 			}
 			moveRobot();
 			setCenter();
-			moveEnemies();
 			explodeBombs();
+			if (m_debug) m_routes.build(m_blast, cellAt(m_robot->collisionCenter()));
+			moveEnemies();
 			garbageCollector(m_enemies);
 			updateAnimations();
 			display();
@@ -180,10 +181,14 @@ void GameBoard::loadLevel()
 	m_centerOfView = sf::Vector2f(m_window.getSize() / 2u);
 	m_centerOfView.y += 13.f * SCALE;
 
+	setPlayersTile(m_robot);
 	setCenter();
 	m_timer.restart(sf::seconds(4.f * 60.f));
 	m_flood = false;
 	// The stage title is a blocking screen, not two seconds of simulation.
+	m_blast.cells.clear();
+	m_sampleClock.restart();
+	m_frames = 0;
 	m_deltaTime = sf::Time::Zero;
 	m_clock.restart();
 }
@@ -193,6 +198,7 @@ void GameBoard::loadLevel()
 void GameBoard::resetLevel()
 {
 	loadLevel();
+	m_robot->protect();
 	--m_robotLives;
 	ResourceManager::getResource().playSound("music");
 }
@@ -221,7 +227,7 @@ bool GameBoard::processGameEvents()
 					m_robotLives = 3;
 					return false;
 				}
-				if (event.key.code == sf::Keyboard::X) m_robot->dropBomb();
+				if (!m_pause && event.key.code == sf::Keyboard::X) m_robot->dropBomb();
 				else if (event.key.code == sf::Keyboard::Up
 					|| event.key.code == sf::Keyboard::Down
 					|| event.key.code == sf::Keyboard::Right
@@ -230,6 +236,11 @@ bool GameBoard::processGameEvents()
 			}
 			break;
 			case sf::Event::KeyReleased:
+				if (event.key.code == sf::Keyboard::F3 || event.key.code == sf::Keyboard::D) {
+					m_debug = !m_debug;
+					if (m_pause) display();
+					break;
+				}
 				if (event.key.code == sf::Keyboard::X) break;
 				if (event.key.code == sf::Keyboard::Space) {
 					if (m_timer.isRunning()) {
@@ -296,7 +307,26 @@ void GameBoard::moveRobot()
 			m_updateAnimation = false;
 		}
 	}
-	m_robot->tryToMove(movement * m_timePerFrame.asSeconds());
+	auto step = movement * m_timePerFrame.asSeconds();
+	// Ease into a nearby open lane instead of catching the edge of a brick.
+	auto tile = m_robot->getTile().lock();
+	if (tile && m_arrowKeyPressed) {
+		auto it = tile->m_adjacencyList.find(m_robotDirection);
+		if (it != tile->m_adjacencyList.end()) {
+			auto next = it->second.lock();
+			if (next && !dynamic_cast<Brick*>(next->getObject())) {
+				const auto r = tile->getRect();
+				const auto delta = sf::Vector2f(r.left + r.width/2, r.top + r.height/2) - m_robot->collisionCenter();
+				const float speed = std::abs(step.x) + std::abs(step.y);
+				auto assist = [speed](float gap) {
+					return std::abs(gap) <= 19.f ? std::max(-speed, std::min(speed, gap)) : 0.f;
+				};
+				if (step.x) { step.y = assist(delta.y); if (step.y && std::abs(delta.y) > 11.f) step.x = 0; }
+				else if (step.y) { step.x = assist(delta.x); if (step.x && std::abs(delta.x) > 11.f) step.y = 0; }
+			}
+		}
+	}
+	m_robot->tryToMove(step);
 
 	checkStaticCollisions(m_tiles, m_robot);
 	checkCollisions(m_enemies, m_robot);
@@ -340,7 +370,13 @@ void GameBoard::display()
 		m_window.draw(m_info.m_level);
 	}
 
+	if (m_debug && !m_blast.cells.empty()) drawDebug();
 	m_window.display();
+	++m_frames;
+	if (m_sampleClock.getElapsedTime().asSeconds() >= 0.5f) {
+		m_fps = m_frames / m_sampleClock.restart().asSeconds();
+		m_frames = 0;
+	}
 }
 
 ////////////////////////////////////////////////////////////
@@ -368,6 +404,14 @@ void GameBoard::drawStaticObjects()
 
 	for (const auto& enemy : m_enemies) m_window.draw(*enemy);
 	m_window.draw(*m_robot);
+	if (m_robot->protectedNow()) {
+		sf::CircleShape shield(30.f, 40);
+		shield.setPosition(m_robot->collisionCenter() - sf::Vector2f(30.f,30.f));
+		shield.setFillColor({ 72, 221, 255, 55 });
+		shield.setOutlineColor({ 170, 248, 255 });
+		shield.setOutlineThickness(3.f);
+		m_window.draw(shield);
+	}
 }
 
 
@@ -457,39 +501,33 @@ void GameBoard::displayMiniMap()
 ////////////////////////////////////////////////////////////
 void GameBoard::explodeBombs()
 {
-	for (size_t i = 0; i < m_tiles.size(); ++i) {
-		for (size_t j = 0; j < m_tiles.front().size(); ++j) {
-			auto bomb = dynamic_cast<Bomb*>(m_tiles[i][j]->getObject());
-			if (bomb && bomb->exploded()) {
-				m_robot->updateNumOfBombs(m_robot->getNumOfBombs());
-				auto psition = bomb->getPosition();
-				m_tiles[i][j]->setObject(m_explosionFactory.makeObject(CENTER_EXPLOSION, psition));
-				for (const auto& v : m_tiles[i][j]->m_adjacencyList) {
-					spreadExplosion(v.second.lock(), v.first);
-				}
-				return;
+	using Kind = BlastMap::Kind;
+	m_blast.width = int(m_tiles.front().size());
+	m_blast.cells.clear();
+	for (const auto& row : m_tiles) {
+		for (const auto& tile : row) {
+			auto obj = tile->getObject();
+			BlastMap::Cell cell;
+			if (auto bomb = dynamic_cast<Bomb*>(obj)) {
+				cell.kind = Kind::Bomb;
+				cell.ticks = bomb->tick();
 			}
+			else if (dynamic_cast<HardBrick*>(obj)) cell.kind = Kind::Wall;
+			else if (dynamic_cast<SoftBrick*>(obj)) cell.kind = Kind::Box;
+			else if (dynamic_cast<Door*>(obj)) cell.kind = Kind::Door;
+			else if (dynamic_cast<Explosion*>(obj)) cell.kind = Kind::Flame;
+			else if (obj) cell.kind = Kind::Pickup;
+			m_blast.cells.push_back(cell);
 		}
 	}
-}
-
-
-////////////////////////////////////////////////////////////
-void GameBoard::spreadExplosion(std::shared_ptr<Tile>&& tile, const Direction direction)
-{
-	auto id = direction == UP || direction == DOWN ? VERTICAL_EXPLOSION : HORIZONTAL_EXPLOSION;
-	for (size_t i = 0; i < m_robot->getBombRadius(); ++i) {
-		if (i == m_robot->getBombRadius() - 1) {
-			tile->setObject(m_explosionFactory.makeObject(static_cast<ExplosionID>(direction), tile->getPosition()));
-			break;
-		}
-		auto it = tile->m_adjacencyList.find(direction);
-		if (it != tile->m_adjacencyList.end()) {
-			auto hardBlock = dynamic_cast<HardBrick*>(tile->getObject());
-			if (hardBlock) break;
-			tile->setObject(m_explosionFactory.makeObject(id, tile->getPosition()));
-			tile = tile->m_adjacencyList[direction].lock();
-		}
+	m_blast.forecast(int(m_robot->getBombRadius()));
+	for (int i = 0; i < int(m_blast.cells.size()); ++i) {
+		auto& cell = m_blast.cells[i];
+		if (cell.ticks != 0) continue;
+		auto& tile = m_tiles[i / m_blast.width][i % m_blast.width];
+		if (cell.kind == Kind::Bomb) m_robot->returnBomb();
+		tile->setObject(m_explosionFactory.makeObject(cell.shape, tile->getPosition()));
+		cell.kind = Kind::Flame;
 	}
 }
 
@@ -555,3 +593,78 @@ void GameBoard::floodWithEnemies()
 	}
 }
 
+
+int GameBoard::cellAt(sf::Vector2f p) const
+{
+	const float size = m_tiles.front().front()->getRect().width;
+	int x = int(p.x / size), y = int(p.y / size);
+	if (p.x < 0 || p.y < 0 || x >= m_blast.width || y >= int(m_tiles.size())) return -1;
+	return y * m_blast.width + x;
+}
+
+void GameBoard::drawDebug()
+{
+	auto center = [&](int i) {
+		auto r = m_tiles[i / m_blast.width][i % m_blast.width]->getRect();
+		return sf::Vector2f(r.left + r.width/2, r.top + r.height/2);
+	};
+	auto box = [&](sf::FloatRect r, sf::Color color) {
+		sf::RectangleShape rect({ r.width, r.height });
+		rect.setPosition(r.left, r.top);
+		rect.setFillColor(sf::Color::Transparent);
+		rect.setOutlineColor(color);
+		rect.setOutlineThickness(-2);
+		m_window.draw(rect);
+	};
+	const sf::Color cyan(89, 244, 255), gold(255, 219, 98);
+	int bombs = 0, visited = 0;
+	sf::RectangleShape marker;
+	for (int i = 0; i < int(m_blast.cells.size()); ++i) {
+		const auto& c = m_blast.cells[i];
+		const auto& tile = m_tiles[i / m_blast.width][i % m_blast.width];
+		if (c.kind == BlastMap::Kind::Bomb) ++bombs;
+		if (auto obj = tile->getObject()) box(obj->getGlobalBounds(), { 255, 255, 255, 90 });
+		if (i < int(m_routes.distance.size()) && m_routes.distance[i] >= 0) {
+			++visited;
+			marker.setSize({ 5, 5 });
+			marker.setPosition(center(i) - sf::Vector2f(2.5f, 2.5f));
+			marker.setFillColor(cyan);
+			m_window.draw(marker);
+		}
+		if (c.ticks < BlastMap::safe()) {
+			marker.setSize({ 56, 56 });
+			marker.setPosition(center(i) - sf::Vector2f(28, 28));
+			marker.setFillColor(c.ticks <= 30 ? sf::Color(255, 66, 52, 145) : sf::Color(255, 170, 37, 108));
+			m_window.draw(marker);
+		}
+	}
+	box(m_robot->getGlobalBounds(), cyan);
+	for (const auto& enemy : m_enemies) {
+		box(enemy->getGlobalBounds(), gold);
+		int i = cellAt(enemy->collisionCenter());
+		if (i < 0 || i >= int(m_routes.next.size())) continue;
+		sf::VertexArray path(sf::LineStrip);
+		for (int j = i; j >= 0; j = m_routes.next[j]) path.append({ center(j), cyan });
+		m_window.draw(path);
+		auto target = m_routes.next[i];
+		if (target >= 0) {
+			auto p = center(target);
+			box({ p.x - 8, p.y - 8, 16, 16 }, gold);
+		}
+	}
+	m_window.setView(m_window.getDefaultView());
+	std::string stats = "F3 / D    " + std::to_string(int(m_fps + .5f)) + " FPS    " +
+		std::to_string(int(1000.f / std::max(1.f,m_fps))) + " ms    " +
+		std::to_string(m_enemies.size()) + " enemies    " + std::to_string(bombs) +
+		" bombs    " + std::to_string(visited) + " reachable";
+	sf::Text text(stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast",
+		ResourceManager::getResource().getSideBarFont(), 20);
+	auto y = m_window.getDefaultView().getSize().y - 80.f;
+	sf::RectangleShape panel({ text.getLocalBounds().width + 38.f, 66.f });
+	panel.setPosition(12, y);
+	panel.setFillColor({ 10, 22, 34, 236 });
+	m_window.draw(panel);
+	text.setPosition(30, y + 6);
+	m_window.draw(text);
+	m_window.setView(m_view);
+}

@@ -35,7 +35,6 @@ public:
 	void collideWithDoor() override;
 	void cillideWithBomb(const Bomb& bomb) override;
 	void collideWithEnemy();
-	void resetTile() const;
 	void collideWithBombPower(BombPower& power);
 	void collideWithSkate(Skate& power);
 	void collideWithBombIncrease(BombIncrease& power);
@@ -43,13 +42,15 @@ public:
 	void collideWithClock(Clock& power) const;
 	void collideWithPotion(Potion& power);
 	void dropBomb();
-	void updateNumOfBombs(const int value);
-	int getNumOfBombs() const;
+	void returnBomb();
+	void protect() { m_shieldTicks = 60; }
+	bool protectedNow() const { return m_shieldTicks > 0; }
 	void explode() override;
 	bool isDead() override;
 	bool levelCompleted() const;
 	size_t getBombRadius() const;
 private:
+	int m_shieldTicks = 0;
 	bool m_canMove;
 	Direction m_direction;
 	bool m_hit;
