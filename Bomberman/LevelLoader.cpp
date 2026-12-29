@@ -1,4 +1,6 @@
 #include "LevelLoader.h"
+#include "Door.h"
+#include "Brick.h"
 #include <fstream>
 #include <format>
 
@@ -21,9 +23,7 @@ std::expected<Level, std::string> LevelLoader::load(Session& session) const
     std::ifstream file(path);
     if (!file) return std::unexpected("Cannot open " + path);
     Level level;
-    Factory<EnemyID, Enemies> enemies;
-    const std::map<char, EnemyID> codes{{'B',BAROM},{'O',ONIL},{'M',MINVO},{'P',PASS},
-                                        {'T',PONTAN},{'A',ALTAIR},{'$',MASTER}};
+    std::map<char,int> counts;
     std::string row;
     int y = 0;
     while (std::getline(file, row)) {
@@ -41,8 +41,8 @@ std::expected<Level, std::string> LevelLoader::load(Session& session) const
             else if (c == 'R') {
                 if (level.player) return std::unexpected("Duplicate player in " + path);
                 level.player = std::make_unique<Robot>(p, session);
-            } else if (codes.contains(c)) {
-                level.enemies.push_back(enemies.makeObject(codes.at(c), p));
+            } else if (auto def = catalog.find(c)) {
+                level.enemies.push_back(std::make_unique<Enemies>(*def, p, session.stage, counts[c]++));
             } else if (c != ' ') return std::unexpected("Unknown tile in " + path);
             level.tiles.append(std::move(object));
         }

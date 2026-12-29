@@ -1,6 +1,6 @@
 #pragma once
 #include "Grid.h"
-#include "Factory.h"
+#include "Enemies.h"
 #include <expected>
 #include <string>
 
@@ -11,9 +11,11 @@ struct Level {
 };
 
 class LevelLoader {
+    EnemyCatalog catalog;
     std::vector<std::string> files;
 public:
     LevelLoader();
+    const EnemyDefinition& timeoutEnemy() const { return *catalog.find('T'); }
     size_t count() const { return files.size(); }
     std::expected<Level, std::string> load(Session& session) const;
 };

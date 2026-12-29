@@ -4,10 +4,12 @@
 #include "Utilities.h"
 #include "SmartMove.h"
 #include "Robot.h"
-#include "SmartEnemy.h"
-class Enemies : public DynamicObject {
+#include "EnemyCatalog.h"
+class Enemies final : public DynamicObject {
 public:
-	Enemies(const sf::IntRect& rectangle, const sf::Vector2f& position);
+	Enemies(const EnemyDefinition& def, sf::Vector2f position, size_t stage, int ordinal = 0);
+	AnimationSet animation() const { return m_animation; }
+	int health() const { return m_health; }
 	virtual ~Enemies() = default;
 
 	SmartMove navigation;
@@ -22,51 +24,12 @@ public:
 	void tick() { if (m_immunity) --m_immunity; }
 	size_t getScore() const;
 	void explode() override;
-protected:
+private:
+	AnimationSet m_animation;
+	int m_health;
 	// Member data
 	Direction m_direction;
 	int m_directionTicks = 120;
 	int m_immunity = 0;
 	size_t m_score;
-};
-
-class Barom : public Enemies {
-
-public:
-	explicit Barom(const sf::Vector2f& position);
-};
-
-class Onil : public Enemies {
-public:
-	explicit Onil(const sf::Vector2f& position);
-};
-
-class Minvo : public Enemies {
-public:
-	explicit Minvo(const sf::Vector2f& position);
-};
-
-class Pass : public Enemies {
-public:
-	explicit Pass(const sf::Vector2f& position);
-};
-
-class Pontan : public Enemies {
-public:
-	explicit Pontan(const sf::Vector2f& position);
-};
-
-class Master : public Enemies {
-public:
-	explicit Master(const sf::Vector2f& position);
-	void explode() override;
-private:
-	// Member data
-
-	size_t m_lives;
-};
-
-class Altair : public Enemies {
-public:
-	explicit Altair(const sf::Vector2f& position);
 };

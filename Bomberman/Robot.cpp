@@ -3,7 +3,7 @@
 #include "Robot.h"
 #include "Utilities.h"
 #include "Bomb.h"
-#include "Factory.h"
+
 Robot::Robot(const sf::Vector2f& position, Session& session)
 	: DynamicObject({ 80,0,20,30 }, position)
 	, m_session(session)
@@ -110,8 +110,7 @@ void Robot::collideWithPotion(Potion& power)
 void Robot::dropBomb(Tile* tile)
 {
 	if (m_canMove && m_bombStack && tile && tile->isEmpty()) {
-		Factory<BombID, Bomb> factory;
-		tile->setObject(factory.makeObject(BOMB, tile->getPosition()));
+		tile->setObject(std::make_unique<Bomb>(tile->getPosition()));
 		m_bombStack -= 1;
 	}
 }

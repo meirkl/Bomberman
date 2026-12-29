@@ -29,8 +29,8 @@ public:
     }
     void draw(const Enemies& enemy) const {
         auto r = enemy.getTextureRect();
-        bool boss = dynamic_cast<const Master*>(&enemy);
-        bool ghost = dynamic_cast<const Pontan*>(&enemy);
+        bool boss = enemy.animation()==AnimationSet::Boss;
+        bool ghost = enemy.animation()==AnimationSet::Ghost;
         if (enemy.dying() || enemy.injured()) {
             if (boss) r = {50*frame(7),50,50,50};
             else r.left = (ghost ? 40 : 160) + 20*frame(5);

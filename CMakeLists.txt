@@ -10,7 +10,7 @@ set(SFML_ROOT "${DEPS}/SFML-2.6.2" CACHE PATH "SFML 2.6 installation")
 set(GAME "${CMAKE_CURRENT_SOURCE_DIR}/Bomberman")
 include_directories("${GAME}")
 include_directories(SYSTEM "${SFML_ROOT}/include" "${GAME}/3rdPartyLibs/include")
-add_library(simulation
+add_library(simulation Bomberman/EnemyCatalog.cpp
     Bomberman/SmartMove.cpp Bomberman/SmartEnemy.cpp Bomberman/Simulation.cpp
     Bomberman/Robot.cpp Bomberman/Enemies.cpp Bomberman/Tile.cpp Bomberman/LevelLoader.cpp
     Bomberman/Brick.cpp Bomberman/Explosion.cpp Bomberman/Door.cpp Bomberman/PowerUps.cpp
@@ -39,6 +39,7 @@ endfunction()
 if(BUILD_TESTING)
     game_test(BlastTests)
     game_test(SessionTests)
+    game_test(EnemyTests)
     game_test(SimulationTests)
     game_test(SmartMoveTests)
 endif()

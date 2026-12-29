@@ -6,37 +6,6 @@
 #include <array>
 #include <random>
 
-enum BricksID {
-	CONST_BRICK
-	, TEMP_BRICK
-};
-
-enum RobotID { ROBOT };
-
-enum BombID { BOMB };
-
-enum DoorID { DOOR };
-
-enum EnemyID {
-	BAROM
-	, ONIL
-	, MINVO
-	, PASS
-	, PONTAN
-	, ALTAIR
-	, MASTER
-};
-
-enum PowerUpsID {
-	SKATE
-	, HEART
-	, FIRE
-	, CLOCK
-	, BOMBUP
-	, POTION
-};
-
-
 enum ExplosionID {
 	CENTER_EXPLOSION
 	, UP_EXPLOSION

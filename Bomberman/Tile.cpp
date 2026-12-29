@@ -4,7 +4,7 @@
 #include "Brick.h"
 #include "Bomb.h"
 #include "Explosion.h"
-#include "Factory.h"
+#include "PowerUps.h"
 Tile::Tile(const sf::FloatRect& rect, std::unique_ptr<StaticObject>&& object)
 	: m_rect{ rect }
 	, m_staticObject(std::move(object))
@@ -38,8 +38,15 @@ void Tile::update()
 		if (m_staticObject->isExpired()) {
 			auto explosion = dynamic_cast<Explosion*>(m_staticObject.get());
 			if (explosion && explosion->shape == CENTER_EXPLOSION && isPrime(random(1, 100))) {
-				Factory<PowerUpsID, PowerUps> factory;
-				m_staticObject = std::move(factory.makeObject(static_cast<PowerUpsID>(random(0, 5)), explosion->getPosition()));
+				const auto p = explosion->getPosition();
+				switch (random(0,5)) {
+					case 0: m_staticObject = std::make_unique<Skate>(p); break;
+					case 1: m_staticObject = std::make_unique<Heart>(p); break;
+					case 2: m_staticObject = std::make_unique<BombPower>(p); break;
+					case 3: m_staticObject = std::make_unique<Clock>(p); break;
+					case 4: m_staticObject = std::make_unique<BombIncrease>(p); break;
+					case 5: m_staticObject = std::make_unique<Potion>(p); break;
+				}
 			}
 			else m_staticObject = nullptr;
 		}
