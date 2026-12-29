@@ -37,8 +37,6 @@ public:
 	virtual void collideWithDoor() = 0;
 	virtual void cillideWithBomb(const Bomb& bomb) = 0;
 	virtual void explode() = 0;
-	void setTile(const std::weak_ptr<Tile>& tile);
-	const std::weak_ptr<Tile>& getTile() const;
 	virtual bool isDead() = 0;
 protected:
 
@@ -47,7 +45,6 @@ protected:
 	////////////////////////////////////////////////////////////
 	float m_speed;
 	sf::Vector2f m_previousPosition;
-	std::weak_ptr<Tile> m_tile;
 	int m_deathTicks = 0;
 	bool m_explode;
 };

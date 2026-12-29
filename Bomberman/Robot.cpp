@@ -190,9 +190,8 @@ void Robot::collideWithPotion(Potion& power)
 
 
 ////////////////////////////////////////////////////////////
-void Robot::dropBomb()
+void Robot::dropBomb(Tile* tile)
 {
-	auto tile = m_tile.lock();
 	if (m_canMove && m_bombStack && tile && tile->isEmpty()) {
 		Factory<BombID, Bomb> factory;
 		tile->setObject(factory.makeObject(BOMB, tile->getPosition()));

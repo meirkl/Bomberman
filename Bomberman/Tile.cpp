@@ -17,13 +17,6 @@ Tile::Tile(const sf::FloatRect& rect, std::unique_ptr<StaticObject>&& object)
 
 
 ////////////////////////////////////////////////////////////
-void Tile::addAdjacent(const std::pair<Direction, std::shared_ptr<Tile>>& adjacent)
-{
-	m_adjacencyList[adjacent.first] = adjacent.second;
-}
-
-
-////////////////////////////////////////////////////////////
 sf::Vector2f Tile::getPosition() const
 {
 	return { m_rect.left, m_rect.top };

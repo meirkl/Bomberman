@@ -1,118 +1,53 @@
-////////////////////////////////////////////////////////////
-// Headers
-////////////////////////////////////////////////////////////
 #include "LevelLoader.h"
-
 #include <fstream>
+#include <format>
 
-////////////////////////////////////////////////////////////
-LevelLoader::LevelLoader() try {
-	std::ifstream ifstr;
-	ifstr.open("Text/files.txt");
-	if (!ifstr.is_open())
-		throw std::runtime_error("Unable to open: Text/files.txt");
-	std::string line;
-	std::getline(ifstr, line);
-	m_levels = std::stoi(line);
-	for (size_t i = 1; i <= m_levels; ++i) {
-		std::getline(ifstr, line);
-		m_stageFileNames[i] = line;
-	}
-	ifstr.close();
-} catch (...) {
-	throw;
-}
-
-
-////////////////////////////////////////////////////////////
-void LevelLoader::loadLevel(Session& session)
+LevelLoader::LevelLoader()
 {
-	std::ifstream ifstream;
-	ifstream.open(m_stageFileNames.at(session.stage));
-	if (!ifstream.is_open())
-		throw std::runtime_error("Unable to open: " + m_stageFileNames.at(session.stage));
-	std::string line;
-	auto x = 0.f, y = 0.f;
-
-	std::vector<std::shared_ptr<Tile>> tiles;
-	while (getline(ifstream, line)) {
-		for (const auto& character : line) {
-			switch (character) {
-				case '#':
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE),
-						m_brickFactory.makeObject(CONST_BRICK, { x,y })));
-					break;
-				case '*':
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE),
-						m_brickFactory.makeObject(TEMP_BRICK, { x,y })));
-					break;
-				case 'R':
-					m_robot = std::make_unique<Robot>(sf::Vector2f(x,y), session);
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case 'B':
-					m_enemies.push_back(m_enemyFactory.makeObject(BAROM, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case 'O':
-					m_enemies.push_back(m_enemyFactory.makeObject(ONIL, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case 'M':
-					m_enemies.push_back(m_enemyFactory.makeObject(MINVO, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case 'P':
-					m_enemies.push_back(m_enemyFactory.makeObject(PASS, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case 'T':
-					m_enemies.push_back(m_enemyFactory.makeObject(PONTAN, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case 'A':
-					m_enemies.push_back(m_enemyFactory.makeObject(ALTAIR, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case '$':
-					m_enemies.push_back(m_enemyFactory.makeObject(MASTER, { x,y }));
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-				case '&':
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE),
-						m_doorFactory.makeObject(DOOR, { x,y })));
-					break;
-				default:
-					tiles.push_back(std::make_unique<Tile>(sf::FloatRect(x, y, 24.f*SCALE, 24.f*SCALE)));
-					break;
-
-			}
-			x += 24.f * SCALE;
-		}
-		m_tiles.push_back(std::move(tiles));
-		x = 0.f;
-		y += 24.f * SCALE;
-	}
+    std::ifstream index("Text/files.txt");
+    int count = 0;
+    if (!(index >> count) || count < 1) throw std::runtime_error("Invalid Text/files.txt");
+    for (int i=0; i<count; ++i) {
+        std::string path;
+        if (!(index >> path)) throw std::runtime_error("Missing level filename");
+        files.push_back(path);
+    }
 }
 
-
-////////////////////////////////////////////////////////////
-std::shared_ptr<Robot> LevelLoader::getRobot()
+std::expected<Level, std::string> LevelLoader::load(Session& session) const
 {
-	return std::move(m_robot);
+    if (!session.stage || session.stage > count()) return std::unexpected("Unknown stage");
+    const auto& path = files[session.stage - 1];
+    std::ifstream file(path);
+    if (!file) return std::unexpected("Cannot open " + path);
+    Level level;
+    Factory<EnemyID, Enemies> enemies;
+    const std::map<char, EnemyID> codes{{'B',BAROM},{'O',ONIL},{'M',MINVO},{'P',PASS},
+                                        {'T',PONTAN},{'A',ALTAIR},{'$',MASTER}};
+    std::string row;
+    int y = 0;
+    while (std::getline(file, row)) {
+        if (row.ends_with('\r')) row.pop_back();
+        if (!y) level.tiles = Grid(int(row.size()));
+        if (row.empty() || int(row.size()) != level.tiles.width())
+            return std::unexpected(std::format("{} has an invalid row {}", path, y+1));
+        int x = 0;
+        for (char c : row) {
+            sf::Vector2f p{x++ * Grid::side, y * Grid::side};
+            std::unique_ptr<StaticObject> object;
+            if (c == '#') object = std::make_unique<HardBrick>(p);
+            else if (c == '*') object = std::make_unique<SoftBrick>(p);
+            else if (c == '&') object = std::make_unique<Door>(p);
+            else if (c == 'R') {
+                if (level.player) return std::unexpected("Duplicate player in " + path);
+                level.player = std::make_unique<Robot>(p, session);
+            } else if (codes.contains(c)) {
+                level.enemies.push_back(enemies.makeObject(codes.at(c), p));
+            } else if (c != ' ') return std::unexpected("Unknown tile in " + path);
+            level.tiles.append(std::move(object));
+        }
+        ++y;
+    }
+    if (!level.player) return std::unexpected("Missing player in " + path);
+    return level;
 }
-
-
-////////////////////////////////////////////////////////////
-std::vector<std::vector<std::shared_ptr<Tile>>> LevelLoader::getBoard()
-{
-	return std::move(m_tiles);
-}
-
-
-////////////////////////////////////////////////////////////
-std::vector<std::unique_ptr<Enemies>> LevelLoader::getEnemies()
-{
-	return std::move(m_enemies);
-}
-

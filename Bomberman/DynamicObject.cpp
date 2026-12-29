@@ -52,17 +52,3 @@ sf::Vector2f DynamicObject::collisionCenter() const
 	const auto bounds = getGlobalBounds();
 	return { bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f };
 }
-
-
-////////////////////////////////////////////////////////////
-void DynamicObject::setTile(const std::weak_ptr<Tile>& tile)
-{
-	m_tile = tile;
-}
-
-
-////////////////////////////////////////////////////////////
-const std::weak_ptr<Tile>& DynamicObject::getTile() const
-{
-	return m_tile;
-}

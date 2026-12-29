@@ -128,8 +128,8 @@ private:
 	/// \param ptr - the object to check
 	///
 	////////////////////////////////////////////////////////////
-	template <typename T, typename S>
-	void checkStaticCollisions(const std::vector<T>& vector, const S& ptr);
+	template <typename S>
+	void checkStaticCollisions(const S& ptr);
 
 	////////////////////////////////////////////////////////////
 	/// \brief Displays the game objects on the window
@@ -188,24 +188,6 @@ private:
 	void garbageCollector(std::vector<T>& vector);
 
 	////////////////////////////////////////////////////////////
-	/// \brief Sets the tile that is related to the object
-	///
-	/// \param ptr - movable object
-	///
-	////////////////////////////////////////////////////////////
-	template <typename T>
-	void setPlayersTile(const T& ptr);
-
-	////////////////////////////////////////////////////////////
-	/// \brief Sets the tile adjacents
-	///
-	/// \param i - tile row
-	/// \param j - tile column
-	///
-	////////////////////////////////////////////////////////////
-	void getAdjacents(const size_t i, const size_t j);
-
-	////////////////////////////////////////////////////////////
 	/// \brief Creates an exit door in an empty spot
 	///
 	////////////////////////////////////////////////////////////
@@ -237,9 +219,9 @@ private:
 	Navigation m_nav;
 	BlastMap m_blast;
 	sf::View m_view; ///< Game view
-	std::vector<std::vector<std::shared_ptr<Tile>>> m_tiles; ///< Game static object matrix
+	Grid m_tiles; ///< Game static object matrix
 	std::vector<std::unique_ptr<Enemies>> m_enemies; ///< Game enemies
-	std::shared_ptr<Robot> m_robot; ///< Main character
+	std::unique_ptr<Robot> m_robot; ///< Main character
 	std::array<sf::Sprite, 3> m_robotLivesSprite; ///< Lives visual list
 	sf::Sprite m_timerIcon; ///< Timer icon
 	sf::Vector2f m_centerOfView; ///< 
@@ -280,12 +262,13 @@ void GameBoard::checkCollisions(const std::vector<T>& vector, const S& ptr)
 
 
 ////////////////////////////////////////////////////////////
-template <typename T, typename S>
-void GameBoard::checkStaticCollisions(const std::vector<T>& vector, const S& ptr)
+template <typename S>
+void GameBoard::checkStaticCollisions(const S& ptr)
 {
-	for (const auto& row : vector) {
-		for (const auto& tile : row) {
-			auto object = tile->getObject();
+	const auto r = ptr->getGlobalBounds();
+	for (int y = std::max(0,int(r.top/Grid::side)); y <= int((r.top+r.height)/Grid::side) && y < m_tiles.height(); ++y) {
+		for (int x = std::max(0,int(r.left/Grid::side)); x <= int((r.left+r.width)/Grid::side) && x < m_tiles.width(); ++x) {
+			auto object = m_tiles.at(y*m_tiles.width()+x).getObject();
 			if (dynamic_cast<Pontan*>(ptr.get()) && dynamic_cast<SoftBrick*>(object)) continue;
 			if (object && ptr->collide(*object)) {
 				auto colideFunc = m_dispatcher.lookup(typeid(*ptr).name(), typeid(*object).name());
@@ -311,23 +294,4 @@ void GameBoard::garbageCollector(std::vector<T>& vector)
 		}
 		return false;
 	}), vector.end());
-}
-
-
-////////////////////////////////////////////////////////////
-template <typename T>
-void GameBoard::setPlayersTile(const T& ptr)
-{
-	const auto center = ptr->collisionCenter();
-	for (const auto& row : m_tiles) {
-		auto tile = std::find_if(row.cbegin(), row.cend(),
-			[&](const auto& rect)
-		{
-			return rect->getRect().contains(center);
-		});
-		if (tile != row.cend()) {
-			ptr->setTile(*tile);
-			break;
-		}
-	}
 }

@@ -42,7 +42,7 @@ public:
 	void collideWithHeart(Heart& power) const;
 	void collideWithClock(Clock& power) const;
 	void collideWithPotion(Potion& power);
-	void dropBomb();
+	void dropBomb(Tile* tile);
 	void returnBomb();
 	void protect() { m_shieldTicks = 60; }
 	bool protectedNow() const { return m_shieldTicks > 0; }
