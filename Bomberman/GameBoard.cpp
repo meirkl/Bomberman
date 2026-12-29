@@ -129,6 +129,7 @@ void GameBoard::run()
 			moveEnemies();
 			explodeBombs();
 			garbageCollector(m_enemies);
+			updateAnimations();
 			display();
 		}
 	}
@@ -343,6 +344,19 @@ void GameBoard::display()
 }
 
 ////////////////////////////////////////////////////////////
+void GameBoard::updateAnimations()
+{
+	for (const auto& row : m_tiles)
+		for (const auto& tile : row)
+			tile->update();
+
+	for (const auto& enemy : m_enemies)
+		enemy->updateAnimation();
+	m_robot->updateAnimation(STAND);
+}
+
+
+////////////////////////////////////////////////////////////
 void GameBoard::drawStaticObjects()
 {
 	for (const auto& row : m_tiles)
@@ -352,8 +366,7 @@ void GameBoard::drawStaticObjects()
 		tile->draw(m_window);
 	});
 
-	drawEnemies(m_enemies);
-	m_robot->updateAnimation(STAND);
+	for (const auto& enemy : m_enemies) m_window.draw(*enemy);
 	m_window.draw(*m_robot);
 }
 

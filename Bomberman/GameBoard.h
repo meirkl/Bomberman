@@ -169,13 +169,9 @@ private:
 	void displayMiniMap();
 
 	////////////////////////////////////////////////////////////
-	/// \brief Displays the enemies
-	///
-	/// \param vector - collection of objects
-	///
+	/// Update once before drawing the board and minimap.
 	////////////////////////////////////////////////////////////
-	template <typename T>
-	void drawEnemies(const std::vector<T>& vector);
+	void updateAnimations();
 
 	////////////////////////////////////////////////////////////
 	/// \brief Explodes the bombs
@@ -302,17 +298,6 @@ void GameBoard::checkStaticCollisions(const std::vector<T>& vector, const S& ptr
 				return;
 			}
 		}
-	}
-}
-
-
-////////////////////////////////////////////////////////////
-template<typename T>
-void GameBoard::drawEnemies(const std::vector<T>& vector)
-{
-	for (auto& element : vector) {
-		element->updateAnimation();
-		m_window.draw(*element);
 	}
 }
 

@@ -69,12 +69,18 @@ sf::FloatRect Tile::getRect() const
 
 
 ////////////////////////////////////////////////////////////
-void Tile::draw(sf::RenderWindow& window)
+void Tile::draw(sf::RenderWindow& window) const
+{
+	if (m_staticObject) window.draw(*m_staticObject);
+}
+
+
+////////////////////////////////////////////////////////////
+void Tile::update()
 {
 	if (m_staticObject) {
 		if (!m_staticObject->isExpired()) {
 			m_staticObject->updateAnimation();
-			window.draw(*m_staticObject);
 		}
 		else {
 			auto explosion = dynamic_cast<CenterExplosion*>(m_staticObject.get());
