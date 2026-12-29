@@ -3,7 +3,6 @@
 ////////////////////////////////////////////////////////////
 #include "GameBoard.h"
 #include "DynamicObject.h"
-#include "Menu.h"
 #include "Score.h"
 
 ////////////////////////////////////////////////////////////
@@ -57,7 +56,7 @@ GameBoard::GameBoard(sf::RenderWindow& window) try
 
 	loadLevel();
 
-	m_window.create(sf::VideoMode::getDesktopMode(), "Bomberman", sf::Style::Fullscreen);
+	m_window.setView(m_window.getDefaultView());
 	m_window.setMouseCursorVisible(false);
 
 	m_centerOfView = sf::Vector2f(m_window.getSize() / 2u);
@@ -101,7 +100,6 @@ void GameBoard::run()
 				ResourceManager::getResource().stopSound("music");
 				if (m_robotLives == 1) {
 					endGame("GAME - OVER");
-					Menu::getInstance().activate();
 					return;
 				}
 				resetLevel();
@@ -116,12 +114,11 @@ void GameBoard::run()
 			if (m_robot->levelCompleted()) {
 				if (LevelLoader::m_stage == LevelLoader::m_levels) {
 					endGame("YOU WON!");
-					Menu::getInstance().activate();
 					return;
 				}
 				completeLevel();
 			}
-			processGameEvents();
+			if (!processGameEvents()) return;
 			if (!m_pause) {
 				moveRobot();
 				setCenter();
@@ -208,18 +205,17 @@ void GameBoard::completeLevel()
 
 
 ////////////////////////////////////////////////////////////
-void GameBoard::processGameEvents()
+bool GameBoard::processGameEvents()
 {
 	sf::Event event;
 	while (m_window.pollEvent(event)) {
 		switch (event.type) {
-			case sf::Event::Closed: m_window.close(); break;
+			case sf::Event::Closed: m_window.close(); return false;
 			case sf::Event::KeyPressed:
 			{
 				if (event.key.code == sf::Keyboard::Escape) {
 					m_robotLives = 3;
-					Menu::getInstance().activate();
-					return;
+					return false;
 				}
 				if (event.key.code == sf::Keyboard::X) m_robot->dropBomb();
 				else if (event.key.code == sf::Keyboard::Up
@@ -259,6 +255,7 @@ void GameBoard::processGameEvents()
 			default:;
 		}
 	}
+	return true;
 }
 
 

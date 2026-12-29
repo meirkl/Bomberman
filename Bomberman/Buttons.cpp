@@ -3,7 +3,6 @@
 ////////////////////////////////////////////////////////////
 #include "Buttons.h"
 #include "ResourceManager.h"
-#include "Menu.h"
 #include "GameBoard.h"
 #include "Score.h"
 #include "Executable.h"
@@ -167,5 +166,4 @@ MenuButton::MenuButton()
 void MenuButton::execute(sf::RenderWindow&)
 {
 	playSound();
-	Menu::getInstance().activate();
 }

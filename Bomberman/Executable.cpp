@@ -3,7 +3,6 @@
 ////////////////////////////////////////////////////////////
 #include "Executable.h"
 #include "ResourceManager.h"
-#include "Menu.h"
 #include <SFML/Graphics/Text.hpp>
 #include <SFML/Window/Event.hpp>
 #include <fstream>
@@ -25,11 +24,11 @@ void Executable::waitForUserClick()
 			switch (event.type) {
 				case sf::Event::Closed:
 					m_window.close();
-					break;
+					return;
 				case sf::Event::MouseButtonReleased:
 					if (m_button.contains(static_cast<sf::Vector2f>(sf::Mouse::getPosition(m_window)))) {
 						m_button.execute(m_window);
-						break;
+						return;
 					}
 				default:;
 			}

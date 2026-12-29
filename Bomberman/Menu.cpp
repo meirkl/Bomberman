@@ -32,7 +32,6 @@ Menu& Menu::getInstance()
 void Menu::activate()
 {
 	ResourceManager::getResource().stopSound("music");
-	m_window.create(sf::VideoMode::getDesktopMode(), "Bomberman", sf::Style::Fullscreen);
 	m_background.setScale(
 		m_window.getView().getSize().x / m_background.getLocalBounds().width,
 		m_window.getView().getSize().y / m_background.getLocalBounds().height);
@@ -43,13 +42,14 @@ void Menu::activate()
 		while (m_window.waitEvent(event)) {
 			auto pos = static_cast<sf::Vector2f>(sf::Mouse::getPosition(m_window));
 			switch (event.type) {
-				case sf::Event::Closed: m_window.close(); break;
+				case sf::Event::Closed: m_window.close(); return;
 				case sf::Event::MouseMoved: handleMouseButtonPressed(pos); break;
 				case sf::Event::MouseButtonPressed:	handleMouseButtonPressed(pos); break;
 				case sf::Event::MouseButtonReleased: handleMouseButtonReleased(pos); break;
 				case sf::Event::KeyReleased:
 				default:;
 			}
+			if (!m_window.isOpen()) return;
 			show();
 			updateButtons();
 		}
@@ -74,6 +74,11 @@ void Menu::show()
 void Menu::performAction(const size_t i)
 {
 	m_buttons[i]->execute(m_window);
+	if (m_window.isOpen()) {
+		ResourceManager::getResource().stopSound("music");
+		m_window.setView(m_window.getDefaultView());
+		m_window.setMouseCursorVisible(true);
+	}
 }
 
 
