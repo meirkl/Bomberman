@@ -1,5 +1,4 @@
 #include "Explosion.h"
-#include "ResourceManager.h"
 
 static sf::IntRect frame(ExplosionID shape)
 {
@@ -8,13 +7,7 @@ static sf::IntRect frame(ExplosionID shape)
 }
 
 Explosion::Explosion(ExplosionID id, sf::Vector2f p)
-    : StaticObject(ResourceManager::getResource().getTexture(SPRITE_SHEET), frame(id), p), shape(id)
+    : StaticObject(frame(id), p), shape(id)
 {
-    setScale(3.f,3.f);
-    thor::FrameAnimation animation;
-    addAnimationFrame(animation, frame(id), 4);
-    m_animator.addAnimation("explode", animation, sf::seconds(.8f));
-    if (id == CENTER_EXPLOSION) ResourceManager::getResource().playSound("explosion");
+    setScale(3.f);
 }
-
-void Explosion::playAnimation(int) { m_animator.playAnimation("explode", true); }

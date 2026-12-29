@@ -8,10 +8,6 @@ if [[ ! -d "$sfml" ]]; then
     curl -fLsS https://www.sfml-dev.org/files/SFML-2.6.2-macOS-clang-arm64.tar.gz -o sfml.tar.gz
     tar xzf sfml.tar.gz
 fi
-if [[ ! -d Thor-2.0 ]]; then
-    curl -fLsS https://codeload.github.com/Bromeon/Thor/tar.gz/refs/tags/v2.0 -o thor.tar.gz
-    tar xzf thor.tar.gz
-fi
 [[ -d Frameworks ]] || ln -s "$sfml/extlibs" Frameworks
 mkdir -p runtime
 cp -R "$sfml/lib/." runtime/

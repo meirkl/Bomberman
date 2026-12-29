@@ -1,40 +1,11 @@
 #pragma once
-////////////////////////////////////////////////////////////
 // Headers
-////////////////////////////////////////////////////////////
-#include "ResourceManager.h"
 #include "StaticObject.h"
-
-
-////////////////////////////////////////////////////////////
-/// \brief The game power ups
-///
-////////////////////////////////////////////////////////////
 class PowerUps : public StaticObject {
 
 public:
-
-	////////////////////////////////////////////////////////////
-	/// \brief Constructor
-	///
-	/// Sets the power up texture size and position
-	///
-	////////////////////////////////////////////////////////////
-	PowerUps(const sf::Texture& texture, const sf::IntRect& rectangle, const sf::Vector2f& position);
-
-	////////////////////////////////////////////////////////////
-	/// \brief  Destructor
-	///
-	////////////////////////////////////////////////////////////
+	PowerUps(const sf::IntRect& rectangle, const sf::Vector2f& position);
 	virtual ~PowerUps() = default;
-
-	////////////////////////////////////////////////////////////
-	/// \brief Plays the object animation 
-	///
-	/// \param direction - the key of the direction
-	///
-	////////////////////////////////////////////////////////////
-	void playAnimation(const int direction) override;
 
 	virtual void givePower();
 	bool isExpired() const override;
@@ -47,18 +18,15 @@ public:
 	explicit BombPower(const sf::Vector2f& position);
 };
 
-
 class BombIncrease : public PowerUps {
 public:
 	explicit BombIncrease(const sf::Vector2f& position);
 };
 
-
 class Skate : public PowerUps {
 public:
 	explicit Skate(const sf::Vector2f& position);
 };
-
 
 class Heart : public PowerUps {
 public:

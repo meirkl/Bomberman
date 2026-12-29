@@ -7,7 +7,7 @@ class Explosion final : public StaticObject {
 public:
     const ExplosionID shape;
     Explosion(ExplosionID shape, sf::Vector2f position);
-    void playAnimation(int) override;
     bool isExpired() const override { return m_ticks <= 0; }
     void tick() { --m_ticks; }
+    int remaining() const { return m_ticks; }
 };

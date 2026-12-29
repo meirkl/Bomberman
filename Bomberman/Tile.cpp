@@ -1,83 +1,41 @@
 ////////////////////////////////////////////////////////////
 // Headers
-////////////////////////////////////////////////////////////
 #include "Tile.h"
 #include "Brick.h"
 #include "Bomb.h"
-#include <SFML/Graphics/CircleShape.hpp>
 #include "Explosion.h"
 #include "Factory.h"
-
-////////////////////////////////////////////////////////////
 Tile::Tile(const sf::FloatRect& rect, std::unique_ptr<StaticObject>&& object)
 	: m_rect{ rect }
 	, m_staticObject(std::move(object))
 {
 }
-
-
-////////////////////////////////////////////////////////////
 sf::Vector2f Tile::getPosition() const
 {
 	return { m_rect.left, m_rect.top };
 }
-
-
-////////////////////////////////////////////////////////////
 bool Tile::isEmpty() const
 {
 	return !m_staticObject;
 }
-
-
-////////////////////////////////////////////////////////////
 void Tile::setObject(std::unique_ptr<StaticObject>&& object)
 {
 	if (!dynamic_cast<HardBrick*>(m_staticObject.get()))
 		m_staticObject = std::move(object);
 }
-
-
-////////////////////////////////////////////////////////////
 StaticObject* Tile::getObject() const
 {
 	return m_staticObject.get();
 }
-
-
-////////////////////////////////////////////////////////////
 sf::FloatRect Tile::getRect() const
 {
 	return m_rect;
 }
-
-
-////////////////////////////////////////////////////////////
-void Tile::draw(sf::RenderWindow& window) const
-{
-	if (!m_staticObject) return;
-	window.draw(*m_staticObject);
-	auto bomb = dynamic_cast<Bomb*>(m_staticObject.get());
-	if (bomb && bomb->remaining() <= 30 && (bomb->remaining() / 4) % 2 == 0) {
-		sf::CircleShape pulse(23.f);
-		pulse.setPosition(getPosition() + sf::Vector2f(2.f, 2.f));
-		pulse.setFillColor({ 255, 73, 35, 145 });
-		pulse.setOutlineColor({ 255, 219, 117 });
-		pulse.setOutlineThickness(3.f);
-		window.draw(pulse);
-	}
-}
-
-
-////////////////////////////////////////////////////////////
 void Tile::update()
 {
 	if (m_staticObject) {
 		if (auto flame = dynamic_cast<Explosion*>(m_staticObject.get())) flame->tick();
-		if (!m_staticObject->isExpired()) {
-			m_staticObject->updateAnimation();
-		}
-		else {
+		if (m_staticObject->isExpired()) {
 			auto explosion = dynamic_cast<Explosion*>(m_staticObject.get());
 			if (explosion && explosion->shape == CENTER_EXPLOSION && isPrime(random(1, 100))) {
 				Factory<PowerUpsID, PowerUps> factory;
@@ -87,9 +45,6 @@ void Tile::update()
 		}
 	}
 }
-
-
-////////////////////////////////////////////////////////////
 bool Tile::isPrime(unsigned val)
 {
 	if (val < 2) return false;
@@ -101,5 +56,3 @@ bool Tile::isPrime(unsigned val)
 
 	return true;
 }
-
-
