@@ -302,11 +302,6 @@ void GameBoard::moveEnemies()
 	for (const auto& enemy : m_enemies) {
 		setPlayersTile(enemy);
 		enemy->tryToMove(sf::Vector2f(1.f, 1.f) * m_timePerFrame.asSeconds());
-		auto smartEnemy = dynamic_cast<SmartEnemy*>(enemy.get());
-		if (smartEnemy) {
-			for (auto& tile : m_tiles)
-				std::for_each(tile.cbegin(), tile.cend(), [](const auto& tile) { tile->resetTile(); });
-		}
 		checkStaticCollisions(m_tiles, enemy);
 	}
 }

@@ -255,55 +255,32 @@ Altair::Altair(const sf::Vector2f& position)
 ////////////////////////////////////////////////////////////
 void Altair::tryToMove(const sf::Vector2f& offset)
 {
-	if (!m_explode) {
-		m_previousPosition = getPosition();
-		m_move.BFS(m_robot.lock()->getTile().lock(), getTile().lock());
+	if (m_explode) return;
 
-		if (m_move.pathExist()) {
-			m_pathExist = true;
-			m_direction = m_move.getDirection();
-			m_directions.push_back(m_direction);
-			if (m_collision) {
-				if (m_directions.size() > 15) {
-					m_direction = m_directions.at(m_directions.size() - 15);
-					m_directions.clear();
-					std::vector<Direction> temp(15, m_direction);
-					std::copy(temp.begin(), temp.end(), std::back_inserter(m_directions));
-				}
-				m_collision = false;
-			}
-			switch (m_direction) {
-				case UP: move({ 0.f,-offset.y * m_speed }); break;
-				case DOWN: move({ 0.f,offset.y * m_speed }); break;
-				case RIGHT: move({ offset.x * m_speed ,0.f }); break;
-				case LEFT: move({ -offset.x * m_speed,0.f }); break;
-				default:;
-			}
-		}
-		else {
-			m_pathExist = false;
-			Enemies::tryToMove(offset);
-			m_directions.push_back(m_direction);
-			if (m_directions.size() > 15) {
-				m_directions.clear();
-				std::vector<Direction> temp(15, m_direction);
-				std::copy(temp.begin(), temp.end(), std::back_inserter(m_directions));
-			}
-		}
+	auto robot = m_robot.lock();
+	if (!robot) return;
+
+	m_previousPosition = getPosition();
+	const auto delta = m_move.nextStep(robot->getTile().lock(), getTile().lock(),
+		collisionCenter(), offset * m_speed);
+	if (!m_move.pathExist()) {
+		Enemies::tryToMove(offset);
+		return;
 	}
+
+	const auto previous = m_direction;
+	if (delta.x > 0) m_direction = RIGHT;
+	else if (delta.x < 0) m_direction = LEFT;
+	else if (delta.y > 0) m_direction = DOWN;
+	else if (delta.y < 0) m_direction = UP;
+	if (previous != m_direction) playAnimation(m_direction);
+	move(delta);
 }
 
 
 ////////////////////////////////////////////////////////////
 void Altair::collideWithBrick()
 {
-	if (m_pathExist) {
-		m_collision = true;
-		setPosition(m_previousPosition);
-		playAnimation(m_direction);
-	}
-	else { Enemies::collideWithBrick(); }
+	m_move.cancelStep();
+	Enemies::collideWithBrick();
 }
-
-
-

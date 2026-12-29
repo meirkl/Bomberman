@@ -1,78 +1,96 @@
-////////////////////////////////////////////////////////////
-// Headers
-////////////////////////////////////////////////////////////
 #include "SmartMove.h"
 
+#include <algorithm>
 #include <queue>
+#include <vector>
 
-////////////////////////////////////////////////////////////
+namespace {
+	sf::Vector2f tileCenter(const Tile& tile)
+	{
+		const auto rect = tile.getRect();
+		return { rect.left + rect.width / 2.f, rect.top + rect.height / 2.f };
+	}
+
+	float clampStep(float distance, float limit)
+	{
+		return std::max(-limit, std::min(distance, limit));
+	}
+}
+
 SmartMove::SmartMove()
 	: m_pathExist(false)
 {
 }
 
+void SmartMove::cancelStep()
+{
+	m_waypoint.reset();
+	m_pathExist = false;
+}
 
-////////////////////////////////////////////////////////////
 void SmartMove::BFS(const std::shared_ptr<Tile>& source, const std::shared_ptr<Tile>& target)
 {
-	m_pathExist = false;
-	m_tree.clear();
-	m_source = source; // the robot
-	m_target = target; // the enemy
-	std::queue<std::weak_ptr<Tile>> Q;
-	m_source->m_status = IN_PROGRES;
-	m_source->m_discovery = 0;
-	m_tree.push_back(m_source);
-	Q.push(m_source);
+	cancelStep();
+	if (!source || !target) return;
 
-	while (!Q.empty()) {
-		auto u = Q.front().lock();
-		if (u == m_target) {
+	std::queue<std::shared_ptr<Tile>> pending;
+	std::vector<std::shared_ptr<Tile>> visited{ source };
+	source->m_status = IN_PROGRES;
+	source->m_discovery = 0;
+	pending.push(source);
+
+	while (!pending.empty()) {
+		auto u = pending.front();
+		pending.pop();
+		if (u == target) {
+			// Searching from the robot makes the enemy's parent its next step.
 			m_pathExist = true;
-			u->m_status = VISTED;
+			m_waypoint = u->m_parent;
 			break;
 		}
-		Q.pop();
 
-		for (const auto& vertex : u->m_adjacencyList) {
-			auto v = vertex.second.lock();
-			if (v->isEmpty() && v->m_status == NOT_VISTED) {
+		for (const auto& edge : u->m_adjacencyList) {
+			auto v = edge.second.lock();
+			if (v && v->isEmpty() && v->m_status == NOT_VISTED) {
 				v->m_status = IN_PROGRES;
 				v->m_discovery = u->m_discovery + 1;
 				v->m_parent = u;
-				m_tree.push_back(v);
-				Q.push(v);
+				visited.push_back(v);
+				pending.push(v);
 			}
 		}
 		u->m_status = VISTED;
 	}
+
+	// Other enemies share this board. Clear even the queued, unprocessed tiles.
+	for (const auto& tile : visited) tile->resetTile();
 }
 
-
-////////////////////////////////////////////////////////////
 bool SmartMove::pathExist() const
 {
 	return m_pathExist;
 }
 
-
-////////////////////////////////////////////////////////////
-Direction SmartMove::getDirection()
+sf::Vector2f SmartMove::nextStep(const std::shared_ptr<Tile>& robot,
+	const std::shared_ptr<Tile>& enemy, sf::Vector2f center, sf::Vector2f maxStep)
 {
-	auto direction = STAND;
-	std::vector<std::weak_ptr<Tile>>::iterator start = std::find_if(m_tree.begin(), m_tree.end(),
-		[&](const auto& v)
-	{
-		return v.lock()->getRect() == m_target->getRect();
-	});
-	if (start != m_tree.end()) {
-		auto wanteDirection = (*start).lock();
-		if (wanteDirection && wanteDirection->m_parent) {
-			if (wanteDirection->m_parent->m_rect.left > m_target->m_rect.left) direction = RIGHT;
-			if (wanteDirection->m_parent->m_rect.left < m_target->m_rect.left) direction = LEFT;
-			if (wanteDirection->m_parent->m_rect.top > m_target->m_rect.top) direction = DOWN;
-			if (wanteDirection->m_parent->m_rect.top < m_target->m_rect.top) direction = UP;
+	auto goal = m_waypoint.lock();
+	if (!goal || !goal->isEmpty() || center == tileCenter(*goal)) {
+		BFS(robot, enemy);
+		if (!m_pathExist) return {};
+
+		// Recover alignment at spawn or after wandering off the grid.
+		goal = m_waypoint.lock();
+		if (center != tileCenter(*enemy)) goal = enemy;
+		if (!goal) return {};
+		if (!goal->isEmpty()) {
+			cancelStep();
+			return {};
 		}
+		m_waypoint = goal;
 	}
-	return direction;
+
+	const auto delta = tileCenter(*goal) - center;
+	if (delta.x != 0.f) return { clampStep(delta.x, maxStep.x), 0.f };
+	return { 0.f, clampStep(delta.y, maxStep.y) };
 }

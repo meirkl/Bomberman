@@ -5,8 +5,6 @@
 
 ////////////////////////////////////////////////////////////
 SmartEnemy::SmartEnemy()
-	: m_collision(false)
-	, m_pathExist(false)
 {
 }
 
