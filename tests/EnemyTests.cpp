@@ -1,8 +1,41 @@
-#include "gameplay/Enemies.h"
+#include "gameplay/Collision.h"
 #include <cassert>
 #include <sstream>
+static void bombContact(const EnemyDefinition& def) {
+    Grid grid(5);
+    for (int i = 0; i < 25; ++i)
+        grid.append(nullptr);
+    grid.at(12).setObject(std::make_unique<Bomb>(sf::Vector2f{120, 120}));
+    auto& bomb = *grid.at(12).getObject();
+    Enemies enemy(def, {120, 120}, 1);
+    // The bomb sprite is narrower than its cell. A trapped enemy near
+    // the cell edge still needs to center itself to turn out of the tile.
+    enemy.move(sf::Vector2f{175, 150} - enemy.collisionCenter());
+    enemy.steer({-3, 0});
+    resolveContacts(grid, enemy);
+    assert(enemy.collisionCenter().x == 172);
+    // Start with the left edge of the body just inside the bomb.
+    enemy.move({166 - enemy.getGlobalBounds().left, 0});
+    assert(enemy.collide(bomb));
+    auto start = enemy.getPosition();
+    enemy.steer({-3, 0});
+    resolveContacts(grid, enemy);
+    assert(enemy.getPosition() == start && enemy.facing() == RIGHT);
+    enemy.steer({3, 0});
+    resolveContacts(grid, enemy);
+    assert(enemy.getPosition().x == start.x + 3);
+    enemy.steer({3, 0});
+    resolveContacts(grid, enemy);
+    assert(!enemy.collide(bomb));
+    enemy.steer({-3, 0});
+    resolveContacts(grid, enemy);
+    assert(!enemy.collide(bomb));
+}
+
 int main() {
     EnemyCatalog catalog;
+    for (char code : {'B', 'O', 'T', '$'})
+        bombContact(*catalog.find(code));
     Enemies boss(*catalog.find('$'), {}, 3);
     assert(boss.health() == 3);
     boss.explode();
