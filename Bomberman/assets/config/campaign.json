@@ -1,0 +1,10 @@
+{
+  "stages": [
+    {"map": "Text/level1.txt", "name": "First Steps", "difficulty": "Easy", "speedTier": 1},
+    {"map": "Text/level2.txt", "name": "Box Works", "difficulty": "Normal", "speedTier": 2},
+    {"map": "Text/level3.txt", "name": "The Keep", "difficulty": "Hard", "speedTier": 3},
+    {"map": "Text/level4.txt", "name": "Crossroads", "difficulty": "Hard", "speedTier": 4},
+    {"map": "Text/level5.txt", "name": "Ghost Ring", "difficulty": "Expert", "speedTier": 4},
+    {"map": "Text/level6.txt", "name": "Twin Vaults", "difficulty": "Master", "speedTier": 4}
+  ]
+}

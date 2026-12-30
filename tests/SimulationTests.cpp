@@ -51,11 +51,55 @@ static void seededGames() {
     assert(diverged);
 }
 
+// Every possible random exit must be reachable once boxes have been cleared.
+static void checkBoard(const Simulation& game) {
+    const auto& grid = game.grid();
+    int w = grid.width(), h = grid.height();
+    const int start = grid.index(game.player().collisionCenter());
+    std::vector<bool> visited(w * h);
+    std::vector<int> queue{start};
+    visited[start] = true;
+    for (size_t i = 0; i < queue.size(); ++i) {
+        int cell = queue[i];
+        assert(cell % w && cell % w != w - 1 && cell >= w && cell < w * (h - 1));
+        for (int next : {cell - 1, cell + 1, cell - w, cell + w}) {
+            if (!visited[next] && grid.at(next).kind() != TileKind::Wall) {
+                visited[next] = true;
+                queue.push_back(next);
+            }
+        }
+    }
+    for (int i = 0; i < w * h; ++i)
+        assert(visited[i] || grid.at(i).kind() == TileKind::Wall);
+    for (const auto& enemy : game.enemies())
+        for (const auto& tile : grid)
+            if (tile.getObject())
+                assert(!enemy->collide(*tile.getObject()));
+}
+
+static void newStageOpenings() {
+    for (size_t stage : {4, 5, 6}) {
+        for (unsigned seed = 0; seed < 10; ++seed) {
+            Simulation game(stage, seed);
+            // Drop a bomb immediately and run down the starting lane.
+            for (int tick = 0; tick < 120; ++tick) {
+                auto direction = stage == 4 ? UP : RIGHT;
+                assert(game.step({tick < 31 ? direction : STAND, tick == 0}) == Outcome::Playing);
+                assert(!game.player().dying());
+            }
+        }
+    }
+}
+
 int main() {
+    newStageOpenings();
     seededGames();
     escapePlacedBomb();
-    for (size_t stage : {1, 2, 3}) {
+    const LevelLoader campaign;
+    assert(campaign.count() == 6);
+    for (size_t stage = 1; stage <= campaign.count(); ++stage) {
         Simulation game(stage);
+        checkBoard(game);
         assert(game.state().stage == stage);
         assert(game.grid().width() == 35 && game.grid().height() > 0);
         assert(!game.enemies().empty());
@@ -106,5 +150,5 @@ int main() {
     grid.set(0, std::make_unique<Heart>(sf::Vector2f{}));
     resolveContacts(grid, r);
     assert(s.lives == 1);
-    std::cout << "Three stages, bombs, pause, respawn, pickups and collision passed\n";
+    std::cout << "All stages, bombs, pause, respawn, pickups and collision passed\n";
 }

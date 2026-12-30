@@ -71,7 +71,7 @@ void Simulation::floodWithEnemies() {
     while (count-- && !options.empty()) {
         auto i = randomInt(random, 0, int(options.size()) - 1);
         m_enemies.push_back(
-            std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], m_session.stage));
+            std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], stageInfo().speedTier));
         m_enemies.back()->navigation.random.seed(random());
         options[i] = options.back();
         options.pop_back();

@@ -30,6 +30,8 @@ class Simulation {
 
   public:
     explicit Simulation(size_t stage = 1, uint32_t seed = std::random_device{}());
+    const StageInfo& stageInfo() const { return m_loader.stage(m_session.stage); }
+    size_t stageCount() const { return m_loader.count(); }
     uint32_t seed() const { return initialSeed; }
     Simulation(const Simulation&) = delete;
     Simulation& operator=(const Simulation&) = delete;

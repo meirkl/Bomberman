@@ -4,7 +4,8 @@
 
 int main() {
     using P = sf::Vector2f;
-    for (int stage = 1; stage <= 3; ++stage) {
+    const LevelLoader campaign;
+    for (size_t stage = 1; stage <= campaign.count(); ++stage) {
         Simulation game(stage);
         P world(game.grid().width() * Grid::side, game.grid().height() * Grid::side);
         for (sf::Vector2u screen : {sf::Vector2u{1024, 768},

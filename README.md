@@ -14,6 +14,21 @@ The stage map marks you in gold and enemies in red. The light frame shows the vi
 
 Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable tiles, lines show planned routes, and gold squares mark immediate destinations. Orange marks a predicted blast. Red means a blast is due within one second. The overlay also shows hitboxes, frame rate, average frame time, enemy count and bomb count.
 
+## Campaign
+
+Clear all six stages in order to win. Each intro shows your progress and the difficulty of the next map. You have four minutes per stage before reinforcements arrive.
+
+| Stage | Difficulty | Enemies | What to watch for |
+| --- | --- | ---: | --- |
+| 1 · First Steps | Easy | 6 | Practice escaping your own blasts against wandering enemies. |
+| 2 · Box Works | Normal | 10 | Clear a retreat path before opening a lane to a hunter. |
+| 3 · The Keep | Hard | 10 | The first boss takes three separate hits. |
+| 4 · Crossroads | Hard | 12 | Open the four sectors one at a time to limit ambushes. |
+| 5 · Ghost Ring | Expert | 13 | A Pontan can cut through the boxes between rings. |
+| 6 · Twin Vaults | Master | 15 | Two bosses guard separate chambers. Leave room to retreat. |
+
+[The campaign file](Bomberman/assets/config/campaign.json) lists maps in play order and replaces the old `Text/files.txt` index. Each entry sets the intro name, difficulty label and enemy speed tier. The final three stages share tier 4. Their layouts and enemy groups change the challenge.
+
 ## Saved scores
 
 The first leaderboard visit or score save imports valid entries from `Bomberman/Text/score.txt` once. The original file stays intact. Future saves go to SQLite. Back up `scores.db` with the game closed.
@@ -49,6 +64,7 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.5.2 | Flame tips and overlapping blast animations |
 | v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
 | v2.7 | Seeded simulation, timed escapes, selective route caches, active tiles, queued blasts, incremental minimap and SQLite paging |
+| v2.8 | Six-stage campaign, difficulty labels and twin-boss finale |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -64,7 +80,7 @@ Barom wanders. Onil and Altair hunt. Every second Altair on a board guards a sid
 
 Tactical enemies avoid predicted blasts immediately. At tile centers, they compare travel time and body clearance against each blast deadline. They can wait for a flame to expire or take a longer path. When multiple blasts cross a tile, the planner conservatively treats the time between the first blast and the last flame as dangerous. A blocked route or short fuse can still trap an enemy. Ordinary wanderers and Master do not use the escape map.
 
-Edit [enemies.json](Bomberman/assets/config/enemies.json) to tune enemy behavior, points, health, speed and animation. The game reads the file when a session starts. Speed is measured in pixels per second. The stage increment is added for each stage after the first. The timeout wave uses code T.
+Edit [enemies.json](Bomberman/assets/config/enemies.json) to tune enemy behavior, points, health, speed and animation. The game reads the file when a session starts. Speed is measured in pixels per second. Enemy speed is `speed + perStage × (speedTier − 1)`. The timeout wave uses code T.
 
 ## Editing the artwork and animations
 

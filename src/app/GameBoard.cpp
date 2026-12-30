@@ -68,7 +68,7 @@ GameLayout GameBoard::makeLayout() const {
 }
 
 void GameBoard::showStageEntry() {
-    hud.title(resources, m_window, layout, "STAGE " + std::to_string(game.state().stage));
+    hud.title(resources, m_window, layout, game);
 }
 
 void GameBoard::loadLevel() {
