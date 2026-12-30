@@ -104,6 +104,10 @@ ScoreRepository::ScoreRepository(const fs::path& database, const fs::path& legac
         exec("PRAGMA user_version=1");
     } else if (version != 1)
         throw std::runtime_error("Unsupported score database version");
+    // Additive schema keeps earlier builds able to read the same leaderboard.
+    exec("CREATE TABLE IF NOT EXISTS stage_records(map TEXT PRIMARY KEY, "
+         "campaign_clear INTEGER NOT NULL DEFAULT 0, practice_clear INTEGER NOT NULL DEFAULT 0, "
+         "practice_best INTEGER CHECK(practice_best >= 0))");
     exec("COMMIT");
 }
 
@@ -155,4 +159,39 @@ std::vector<ScoreRow> ScoreRepository::ranked(size_t limit, size_t offset) const
         rows.push_back(std::move(row));
     }
     return rows;
+}
+
+StageRecords ScoreRepository::records() const {
+    auto stmt =
+        prepare(db.get(), "SELECT map,campaign_clear,practice_clear,practice_best FROM stage_records");
+    StageRecords result;
+    while (next(stmt.get())) {
+        auto& record = result[reinterpret_cast<const char*>(sqlite3_column_text(stmt.get(), 0))];
+        record.campaignClear = sqlite3_column_int(stmt.get(), 1);
+        record.practiceClear = sqlite3_column_int(stmt.get(), 2);
+        if (sqlite3_column_type(stmt.get(), 3) != SQLITE_NULL)
+            record.practiceBest = sqlite3_column_int64(stmt.get(), 3);
+    }
+    return result;
+}
+
+void ScoreRepository::clearCampaignStage(const std::string& map) {
+    auto stmt = prepare(db.get(), "INSERT INTO stage_records(map,campaign_clear) VALUES(?,1) "
+                                  "ON CONFLICT(map) DO UPDATE SET campaign_clear=1");
+    check(db.get(), sqlite3_bind_text(stmt.get(), 1, map.c_str(), -1, SQLITE_TRANSIENT));
+    next(stmt.get());
+}
+
+void ScoreRepository::recordPractice(const std::string& map, size_t points, bool cleared) {
+    if (points > std::numeric_limits<sqlite3_int64>::max())
+        throw std::overflow_error("Score exceeds SQLite integer range");
+    auto stmt =
+        prepare(db.get(), "INSERT INTO stage_records(map,practice_best,practice_clear) VALUES(?,?,?) "
+                          "ON CONFLICT(map) DO UPDATE SET "
+                          "practice_best=max(coalesce(practice_best,0),excluded.practice_best), "
+                          "practice_clear=max(practice_clear,excluded.practice_clear)");
+    check(db.get(), sqlite3_bind_text(stmt.get(), 1, map.c_str(), -1, SQLITE_TRANSIENT));
+    check(db.get(), sqlite3_bind_int64(stmt.get(), 2, points));
+    check(db.get(), sqlite3_bind_int(stmt.get(), 3, cleared));
+    next(stmt.get());
 }

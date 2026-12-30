@@ -6,9 +6,15 @@ Double-click **Play Bomberman.command**. The launcher builds with C++23, runs th
 
 The game opens in a resizable macOS window. Use the native red, yellow and green buttons to close, minimize or expand it.
 
-Choose **Play** with the mouse or use ↑/↓ or W/S and Enter. Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
+Use the mouse or ↑/↓ or W/S and Enter to choose a mode.
 
-After a win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving. In High Score, use the arrow keys or mouse wheel to browse pages.
+- **Play Campaign** starts at stage 1. Clearing a stage permanently unlocks the next one.
+- **Continue** starts the highest unlocked stage with three lives and zero points. The number on the button shows where you will start. After winning you can return to stage 10.
+- **Level Select** opens all ten stages for practice. Click a map or use the arrow keys and Enter. Gold marks your start and red marks enemies. Esc returns to the map list. Finishing a practice game saves your local best for that map automatically, including game overs. Leaving early discards the attempt. Practice never unlocks Continue or adds leaderboard entries.
+
+Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
+
+After a campaign win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving. In High Score, use the arrow keys or mouse wheel to browse pages.
 
 The stage map marks you in gold and enemies in red. The light frame shows the visible part of the level. Collected power-ups light up in the sidebar. The timer turns red for the final 30 seconds.
 
@@ -35,11 +41,13 @@ Clear all ten stages in order to win. The stage intro shows your progress and di
 
 ## Saved scores
 
-The first leaderboard visit or score save imports valid entries from `Bomberman/Text/score.txt` once. The original file stays intact. Future saves go to SQLite. Back up `scores.db` with the game closed.
+The first launch imports valid entries from `Bomberman/Text/score.txt` once. The original file stays intact. Future saves go to SQLite. Back up `scores.db` with the game closed.
 
 - macOS uses `~/Library/Application Support/Bomberman/scores.db`.
 - Windows uses `%LOCALAPPDATA%/Bomberman/scores.db`.
 - Linux uses `$XDG_DATA_HOME/Bomberman/scores.db`, defaulting to `~/.local/share/Bomberman/scores.db`.
+
+Campaign clears and practice records are stored by map filename in the same database, separately from named scores. They are shared by players on the same local account. Historical scores do not unlock maps.
 
 New scores include the stage reached, win or loss, and active simulation ticks (30 per second). Imported scores leave these fields empty. Ties keep their original save order.
 
@@ -68,7 +76,7 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.5.2 | Flame tips and overlapping blast animations |
 | v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
 | v2.7 | Seeded simulation, timed escapes, selective route caches, active tiles, queued blasts, incremental minimap and SQLite paging |
-| v2.8 | Ten-stage campaign, stage timers, difficulty labels and twin-boss finale |
+| v2.8 | Ten-stage campaign, level previews, practice records, Continue and twin-boss finale |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 

@@ -196,8 +196,9 @@ void Hud::title(const ResourceManager& resources, sf::RenderWindow& t, const Gam
     const float center = l.width / 2;
     card(t, {center - 320, 375, 640, 250});
     arcade::label(resources.uiFont(), t, l.scale,
-                  std::format("STAGE {:02} / {:02}", game.state().stage, game.stageCount()), center, 430,
-                  26, sky, true);
+                  std::format("{} {:02} / {:02}", game.practicing() ? "PRACTICE" : "STAGE",
+                              game.state().stage, game.stageCount()),
+                  center, 430, 26, sky, true);
     arcade::label(resources.uiFont(), t, l.scale, stage.name, center, 497, 60, gold, true);
     arcade::label(resources.uiFont(), t, l.scale, stage.difficulty, center, 567, 30, white, true);
     t.display();

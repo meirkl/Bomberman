@@ -1,4 +1,5 @@
 #include "core/Simulation.h"
+#include "app/LevelSelect.h"
 #include "gameplay/Collision.h"
 #include <cassert>
 #include <iostream>
@@ -99,6 +100,14 @@ int main() {
     constexpr std::array<size_t, 10> counts{2, 6, 6, 7, 10, 9, 10, 12, 13, 15};
     constexpr std::array limits{360, 300, 300, 270, 240, 240, 240, 240, 240, 240};
     assert(campaign.count() == counts.size());
+    StageRecords records;
+    for (size_t stage = 1; stage <= campaign.count(); ++stage)
+        records[campaign.stage(stage).path].practiceClear = true;
+    for (size_t stage = 1; stage <= campaign.count(); ++stage) {
+        assert(continueStage(campaign, records) == stage);
+        records[campaign.stage(stage).path].campaignClear = true;
+    }
+    assert(continueStage(campaign, records) == campaign.count());
     for (size_t stage = 1; stage <= campaign.count(); ++stage) {
         Simulation game(stage);
         checkBoard(game);

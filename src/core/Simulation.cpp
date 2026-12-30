@@ -1,7 +1,8 @@
 #include "core/Simulation.h"
 #include "gameplay/Collision.h"
 
-Simulation::Simulation(size_t stage, uint32_t seed) : initialSeed(seed), random(seed) {
+Simulation::Simulation(size_t stage, uint32_t seed, RunMode mode)
+    : mode(mode), initialSeed(seed), random(seed) {
     m_session.stage = stage;
     loadLevel();
 }
@@ -19,7 +20,7 @@ Outcome Simulation::step(Input input) {
         return Outcome::Restarted;
     }
     if (m_robot->levelCompleted()) {
-        if (m_session.stage == m_loader.count())
+        if (practicing() || m_session.stage == m_loader.count())
             return terminal = Outcome::Won;
         ++m_session.stage;
         loadLevel();

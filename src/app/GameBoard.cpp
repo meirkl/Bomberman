@@ -7,6 +7,7 @@
 #include "infrastructure/ResourceManager.h"
 #include "gameplay/DynamicObject.h"
 #include "app/Score.h"
+#include "infrastructure/ScoreRepository.h"
 
 static uint32_t gameSeed() {
     if (const char* value = std::getenv("BOMBERMAN_SEED")) {
@@ -20,8 +21,8 @@ static uint32_t gameSeed() {
     return std::random_device{}();
 }
 
-GameBoard::GameBoard(sf::RenderWindow& window, ResourceManager& assets)
-    : Executable(window, assets), game(1, gameSeed()), layout(makeLayout()) {
+GameBoard::GameBoard(sf::RenderWindow& window, ResourceManager& assets, size_t stage, RunMode mode)
+    : Executable(window, assets), game(stage, gameSeed(), mode), layout(makeLayout()) {
     std::clog << "Game seed " << game.seed() << '\n';
     loadLevel();
 }
@@ -43,7 +44,15 @@ void GameBoard::run() {
                     display();
                 continue;
             }
+            const auto& map = game.stageInfo().path;
             auto outcome = game.step(input);
+            if (!game.practicing() && (outcome == Outcome::Advanced || outcome == Outcome::Won)) {
+                try {
+                    ScoreRepository().clearCampaignStage(map);
+                } catch (const std::exception& e) {
+                    std::cerr << "Cannot save progress: " << e.what() << '\n';
+                }
+            }
             input.bomb = false;
             if (outcome == Outcome::Lost || outcome == Outcome::Won) {
                 endGame(outcome == Outcome::Won);
@@ -176,5 +185,28 @@ void GameBoard::drawWorld() {
 
 void GameBoard::endGame(bool won) {
     resources.stopSound(SoundId::Music);
-    enterScore(resources, m_window, game.state(), won);
+    if (!game.practicing()) {
+        enterScore(resources, m_window, game.state(), won);
+        return;
+    }
+    bool saved = false;
+    try {
+        ScoreRepository().recordPractice(game.stageInfo().path, game.state().score, won);
+        saved = true;
+    } catch (const std::exception& e) {
+        std::cerr << "Cannot save practice: " << e.what() << '\n';
+    }
+    showUntilBack([&](sf::Vector2f size) {
+        const float scale = std::min(size.x / 1000, size.y / 1000);
+        m_window.setView(sf::View({500, 500}, size / scale));
+        auto label = [&](const std::string& text, float y, float h, sf::Color c) {
+            arcade::label(resources.uiFont(), m_window, scale, text, 500, y, h, c, true);
+        };
+        arcade::panel(m_window, {80, 270, 840, 460}, 24, {31, 52, 91}, {12, 22, 47});
+        label("PRACTICE   /   " + game.stageInfo().name, 344, 28, {171, 198, 242});
+        label(won ? "LEVEL CLEAR" : "GAME OVER", 435, 65, {255, 208, 64});
+        label(std::to_string(game.state().score) + " points", 536, 46, sf::Color::White);
+        label(saved ? "ESC   Return to Level Select" : "Save failed. ESC   Return to Level Select", 650,
+              24, {171, 198, 242});
+    });
 }

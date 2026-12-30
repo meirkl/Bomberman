@@ -1,6 +1,7 @@
 #include "app/Buttons.h"
 #include "infrastructure/ResourceManager.h"
 #include <cmath>
+#include <format>
 
 namespace arcade {
 namespace {
@@ -56,6 +57,15 @@ void icon(sf::RenderTarget& t, Action id, P pos, C color) {
         t.draw(v, 3, sf::Triangles);
         break;
     }
+    case Continue:
+        for (float x : {-12.f, 1.f})
+            path({{x, -12}, {x + 12, 0}, {x, 12}});
+        break;
+    case Levels:
+        for (float x : {-14.f, 3.f})
+            for (float y : {-14.f, 3.f})
+                path({{x, y}, {x + 10, y}, {x + 10, y + 10}, {x, y + 10}, {x, y}});
+        break;
     case Scores:
         path({{-10, -13}, {10, -13}, {9, -2}, {5, 4}, {0, 6}, {-5, 4}, {-9, -2}, {-10, -13}});
         for (float s : {-1.f, 1.f})
@@ -134,8 +144,9 @@ void label(const sf::Font& font, sf::RenderTarget& t, float scale, const sf::Str
 }
 
 void button(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, Action id, sf::FloatRect r,
-            float focus, bool pressed) {
-    static constexpr const char* titles[] = {"PLAY", "HIGH SCORE", "INSTRUCTIONS", "EXIT", "BACK"};
+            float focus, bool pressed, size_t unlocked) {
+    static constexpr const char* titles[] = {"PLAY CAMPAIGN", "CONTINUE", "LEVEL SELECT", "HIGH SCORE",
+                                             "INSTRUCTIONS",  "EXIT",     "BACK"};
     r.top += pressed ? 4.f : 0.f;
     float cy = r.top + r.height / 2;
     auto fg = blend(white, ink, focus);
@@ -147,7 +158,8 @@ void button(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, Acti
           blend(C(28, 43, 76), C(255, 228, 100), focus), blend(C(15, 25, 51), C(255, 169, 29), focus));
     icon(t, id, {r.left + 47, cy}, blend(sky, ink, focus));
     shade(t, {r.left + 83, cy - 15, 2, 30}, C(25, 37, 69, 70), C(143, 161, 190, 120));
-    label(font, t, l, titles[id], r.left + 108, cy, 29, fg);
+    const std::string title = id == Continue ? std::format("CONTINUE  {:02}", unlocked) : titles[id];
+    label(font, t, l, title, r.left + 108, cy, id == Back ? 29 : 25, fg);
     if (focus > 0 && id != Back) {
         float x = r.left + r.width - 48 + focus * 9;
         sf::Vertex arrow[] = {{{x - 7, cy - 11}, fg}, {{x, cy - 11}, fg},     {{x + 3, cy}, fg},

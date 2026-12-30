@@ -6,7 +6,8 @@
 #include "rendering/Hud.h"
 class GameBoard : public Executable {
   public:
-    explicit GameBoard(sf::RenderWindow& window, ResourceManager& assets);
+    explicit GameBoard(sf::RenderWindow& window, ResourceManager& assets, size_t stage = 1,
+                       RunMode mode = RunMode::Campaign);
     void run() override;
 
   private:
