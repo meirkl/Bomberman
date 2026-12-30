@@ -72,6 +72,7 @@ void GameBoard::showStageEntry() {
 }
 
 void GameBoard::loadLevel() {
+    hud.resetTerrain();
     input = {};
     layout = makeLayout();
     layout.follow(game.player().collisionCenter(), true);

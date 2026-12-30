@@ -56,28 +56,51 @@ void Hud::minimap(sf::RenderTarget& t, const Simulation& game, const GameLayout&
     const float s = map.width / l.world.x, unit = Grid::side * s;
     auto project = [&](P p) { return P(map.left, map.top) + p * s; };
     box(t, map, ink, 2, edge);
-    terrain.clear();
-    for (const auto& tile : game.grid()) {
-        auto obj = tile.getObject();
-        if (!obj)
-            continue;
+    // Keep a fixed quad per cell. Empty cells are transparent.
+    const auto& grid = game.grid();
+    const auto tick = game.state().ticks;
+    const auto vertices = size_t(grid.width()) * grid.height() * 4;
+    auto refresh = [&](int i) {
+        const auto& tile = grid.at(i);
         C c;
-        if (dynamic_cast<HardBrick*>(obj))
+        switch (tile.kind()) {
+        case TileKind::Floor:
+            c = C::Transparent;
+            break;
+        case TileKind::Wall:
             c = {71, 94, 132};
-        else if (dynamic_cast<SoftBrick*>(obj))
+            break;
+        case TileKind::Box:
             c = {149, 119, 98};
-        else if (dynamic_cast<Door*>(obj))
+            break;
+        case TileKind::Door:
             c = mint;
-        else if (dynamic_cast<PowerUps*>(obj))
+            break;
+        case TileKind::Pickup:
             c = {93, 184, 255};
-        else if (dynamic_cast<Explosion*>(obj))
+            break;
+        case TileKind::Flame:
             c = {255, 128, 38};
-        else
+            break;
+        case TileKind::Bomb:
             c = white;
+            break;
+        }
         auto p = project(tile.getPosition());
+        int v = 4 * i;
         for (auto offset : {P(0, 0), P(unit, 0), P(unit, unit), P(0, unit)})
-            terrain.append({p + offset, c});
+            terrain[v++] = {p + offset, c};
+    };
+    if (cachedMap != map || terrain.getVertexCount() != vertices || tick - cachedTick > 1) {
+        terrain.resize(vertices);
+        for (int i = 0; i < grid.width() * grid.height(); ++i)
+            refresh(i);
+        cachedMap = map;
+    } else if (tick != cachedTick) {
+        for (int i : grid.changes())
+            refresh(i);
     }
+    cachedTick = tick;
     t.draw(terrain);
     auto [x, y, w, h] = l.camera;
     box(t, {map.left + x * s, map.top + y * s, w * s, h * s}, {100, 171, 255, 26}, -2, sky);

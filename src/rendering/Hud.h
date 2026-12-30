@@ -6,9 +6,12 @@ class ResourceManager;
 
 class Hud {
     sf::VertexArray terrain{sf::Quads};
+    sf::FloatRect cachedMap;
+    unsigned cachedTick = 0;
     void minimap(sf::RenderTarget&, const Simulation&, const GameLayout&);
 
   public:
+    void resetTerrain() { terrain.clear(); }
     void draw(const ResourceManager& resources, sf::RenderTarget&, const Simulation&, const GameLayout&);
     void title(const ResourceManager& resources, sf::RenderWindow&, const GameLayout&,
                const std::string&);
