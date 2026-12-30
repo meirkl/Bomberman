@@ -2,7 +2,8 @@
 #include "infrastructure/ResourceManager.h"
 #include <SFML/Window/Event.hpp>
 
-Executable::Executable(sf::RenderWindow& window) : m_window(window) {}
+Executable::Executable(sf::RenderWindow& window, ResourceManager& assets)
+    : resources(assets), m_window(window) {}
 
 sf::FloatRect Executable::backBounds() const {
     const auto size = m_window.getSize();
@@ -16,7 +17,7 @@ void Executable::drawBack() {
     auto previous = m_window.getView();
     m_window.setView(sf::View({0, 0, layout.width, size.y / layout.scale}));
     auto box = backBounds();
-    arcade::button(m_window, layout, arcade::Back,
+    arcade::button(resources.uiFont(), m_window, layout, arcade::Back,
                    {box.left / layout.scale, box.top / layout.scale, box.width / layout.scale,
                     box.height / layout.scale},
                    1, false);
@@ -49,7 +50,7 @@ void Executable::showUntilBack(const std::function<void(sf::Vector2f)>& draw,
             case sf::Event::MouseButtonReleased:
                 if (event.mouseButton.button == sf::Mouse::Left &&
                     backBounds().contains(float(event.mouseButton.x), float(event.mouseButton.y))) {
-                    ResourceManager::getResource().playSound("click");
+                    resources.playSound(SoundId::Click);
                     return;
                 }
                 break;

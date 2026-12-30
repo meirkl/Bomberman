@@ -1,17 +1,21 @@
 #pragma once
 #include "ai/SmartEnemy.h"
+#include "core/SpriteId.h"
 #include <istream>
 #include <map>
 #include <string>
 
-enum class AnimationSet { Standard, Ghost, Boss };
+struct EnemyArt {
+    SpriteId right, left, hit;
+};
 
 struct EnemyDefinition {
     std::string name;
     Behavior behavior;
     float speed, perStage;
-    int points, health, row;
-    AnimationSet animation;
+    int points, health;
+    EnemyArt art;
+    bool boss;
     bool alternate;
 };
 

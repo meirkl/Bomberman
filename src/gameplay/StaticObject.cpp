@@ -1,3 +1,3 @@
 #include "gameplay/StaticObject.h"
-StaticObject::StaticObject(const sf::IntRect& rectangle, const sf::Vector2f& position)
-    : GameObject(rectangle, position) {}
+StaticObject::StaticObject(SpriteId id, const sf::Vector2f& position, sf::Vector2f size)
+    : GameObject(id, position, size) {}

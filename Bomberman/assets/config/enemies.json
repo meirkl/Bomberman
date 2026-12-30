@@ -1,0 +1,72 @@
+{
+  "B": {
+    "name": "Barom",
+    "behavior": "wander",
+    "speed": 96,
+    "perStage": 12,
+    "points": 100,
+    "health": 1,
+    "body": "standard",
+    "sprites": {"right": "BaromRight", "left": "BaromLeft", "hit": "BaromHit"}
+  },
+  "O": {
+    "name": "Onil",
+    "behavior": "hunt",
+    "speed": 96,
+    "perStage": 12,
+    "points": 200,
+    "health": 1,
+    "body": "standard",
+    "sprites": {"right": "OnilRight", "left": "OnilLeft", "hit": "OnilHit"}
+  },
+  "M": {
+    "name": "Minvo",
+    "behavior": "ambush",
+    "speed": 96,
+    "perStage": 12,
+    "points": 800,
+    "health": 1,
+    "body": "standard",
+    "sprites": {"right": "MinvoRight", "left": "MinvoLeft", "hit": "MinvoHit"}
+  },
+  "P": {
+    "name": "Pass",
+    "behavior": "evade",
+    "speed": 96,
+    "perStage": 12,
+    "points": 4000,
+    "health": 1,
+    "body": "standard",
+    "sprites": {"right": "PassRight", "left": "PassLeft", "hit": "PassHit"}
+  },
+  "T": {
+    "name": "Pontan",
+    "behavior": "ghost",
+    "speed": 96,
+    "perStage": 12,
+    "points": 8000,
+    "health": 1,
+    "body": "standard",
+    "sprites": {"right": "Pontan", "left": "Pontan", "hit": "PontanHit"}
+  },
+  "A": {
+    "name": "Altair",
+    "behavior": "alternate",
+    "speed": 96,
+    "perStage": 12,
+    "points": 10000,
+    "health": 1,
+    "body": "standard",
+    "sprites": {"right": "AltairRight", "left": "AltairLeft", "hit": "AltairHit"}
+  },
+  "$": {
+    "name": "Master",
+    "behavior": "wander",
+    "speed": 120,
+    "perStage": 0,
+    "points": 12000,
+    "health": 3,
+    "body": "boss",
+    "sprites": {"right": "Master", "left": "Master", "hit": "MasterHit"}
+  }
+}

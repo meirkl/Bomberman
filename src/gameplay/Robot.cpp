@@ -3,9 +3,9 @@
 #include "gameplay/Bomb.h"
 
 Robot::Robot(const sf::Vector2f& position, Session& session)
-    : DynamicObject({80, 0, 20, 30}, position), m_session(session), m_canMove(true), m_direction(STAND),
-      m_hit(false), m_numOfBombs{1}, m_bombStack{1}, m_bombRadius{1}, m_levelCompleted(false),
-      m_potion(false) {}
+    : DynamicObject(SpriteId::Idle, position, {50, 75}), m_session(session), m_canMove(true),
+      m_direction(STAND), m_hit(false), m_numOfBombs{1}, m_bombStack{1}, m_bombRadius{1},
+      m_levelCompleted(false), m_potion(false) {}
 void Robot::tryToMove(const sf::Vector2f& offset) {
     if (protectedNow())
         --m_shieldTicks;
@@ -94,7 +94,7 @@ void Robot::returnBomb() {
 }
 void Robot::explode() {
     if (!m_hit && !protectedNow()) {
-        m_deathTicks = 60;
+        m_deathTicks = deathTicks;
         m_hit = true;
         m_canMove = false;
     }

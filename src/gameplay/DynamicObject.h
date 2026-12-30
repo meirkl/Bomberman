@@ -4,7 +4,7 @@
 class Bomb;
 class DynamicObject : public GameObject {
   public:
-    DynamicObject(const sf::IntRect& rectangle, const sf::Vector2f& position);
+    DynamicObject(SpriteId id, const sf::Vector2f& position, sf::Vector2f size);
     virtual ~DynamicObject() = default;
     virtual float speed();
     virtual void setSpeed(float speed);

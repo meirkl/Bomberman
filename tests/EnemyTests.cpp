@@ -48,14 +48,32 @@ int main() {
     Enemies flanker(*catalog.find('A'), {}, 3, 1);
     assert(flanker.navigation.behavior == Behavior::Flank);
     assert(flanker.speed() == 120);
-    std::istringstream custom("T Example evade 70 5 800 2 150 standard");
+    const std::string profile = R"({"T":{
+        "name":"Example", "behavior":"evade", "speed":70, "perStage":5,
+        "points":800, "health":2, "body":"standard",
+        "sprites":{"right":"MinvoRight","left":"MinvoLeft","hit":"MinvoHit"}
+    }})";
+    std::istringstream custom(profile);
     EnemyCatalog other(custom);
     Enemies sample(*other.find('T'), {}, 2);
     assert(sample.navigation.behavior == Behavior::Evade && sample.speed() == 75);
-    std::istringstream bad("T Example unknown 70 5 800 2 150 standard");
-    try {
-        EnemyCatalog invalid(bad);
-        assert(false);
-    } catch (const std::runtime_error&) {
-    }
+    auto reject = [&](std::string field, std::string replacement) {
+        auto data = profile;
+        data.replace(data.find(field), field.size(), replacement);
+        std::istringstream bad(data);
+        try {
+            EnemyCatalog invalid(bad);
+            assert(false);
+        } catch (const std::runtime_error& e) {
+            assert(std::string(e.what()).contains("enemies.json"));
+        }
+    };
+    reject("evade", "unknown");
+    reject("MinvoRight", "MissingSprite");
+    reject("70", "true");
+    reject("800", "1.5");
+    reject("800", "-1");
+    reject("800", "800, \"points\":5");
+    reject("T", "R");
+    reject("T", "A");
 }

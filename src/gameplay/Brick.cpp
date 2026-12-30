@@ -1,12 +1,11 @@
 #include "gameplay/Brick.h"
 #include "core/Utilities.h"
-Brick::Brick(const sf::IntRect& rectangle, const sf::Vector2f& position)
-    : StaticObject(rectangle, position) {}
-HardBrick::HardBrick(const sf::Vector2f& position) : Brick({24, 378, 24, 24}, position) {}
+Brick::Brick(SpriteId id, const sf::Vector2f& position) : StaticObject(id, position) {}
+HardBrick::HardBrick(const sf::Vector2f& position) : Brick(SpriteId::Wall, position) {}
 bool HardBrick::isExpired() const {
     return false;
 }
-SoftBrick::SoftBrick(const sf::Vector2f& position) : Brick({24, 354, 24, 24}, position) {}
+SoftBrick::SoftBrick(const sf::Vector2f& position) : Brick(SpriteId::Box, position) {}
 bool SoftBrick::isExpired() const {
     return false;
 }

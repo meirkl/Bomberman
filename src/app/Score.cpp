@@ -75,7 +75,7 @@ struct Entry {
     bool failed = false;
     int pressed = 0;
 
-    void draw(sf::RenderWindow& t) const {
+    void draw(const ResourceManager& resources, sf::RenderWindow& t) const {
         auto size = P(t.getSize());
         float scale = std::min(size.x / 940, size.y / 1000);
         auto extent = size / scale;
@@ -84,7 +84,7 @@ struct Entry {
         panel(t, {500 - extent.x / 2, 500 - extent.y / 2, extent.x, extent.y}, 0, {16, 32, 64},
               {4, 9, 22});
         auto text = [&](sf::String s, float x, float y, float h, C color, bool center = true) {
-            arcade::label(t, scale, s, x, y, h, color, center);
+            arcade::label(resources.uiFont(), t, scale, s, x, y, h, color, center);
         };
         panel(t, {108, 87, 784, 846}, 36, {5, 10, 23}, {4, 8, 18});
         panel(t, {108, 75, 784, 846}, 36, {94, 127, 189}, {40, 62, 104});
@@ -92,9 +92,9 @@ struct Entry {
         if (won)
             trophy(t);
         else {
-            sf::Sprite bomb(ResourceManager::getResource().getTexture("sprite_sheet"), {40, 64, 20, 20});
+            auto bomb = resources.sprite(SpriteId::BombIcon);
             bomb.setPosition(450, 136);
-            bomb.setScale(5, 5);
+            bomb.setScale(100.f / bomb.getTextureRect().width, 100.f / bomb.getTextureRect().height);
             t.draw(bomb);
         }
         text(won ? "YOU WON!" : "GAME OVER", 500, 308, 70, won ? gold : white);
@@ -107,8 +107,7 @@ struct Entry {
         text(name.isEmpty() ? sf::String("Type your name") : name, 225, 592, 32,
              name.isEmpty() ? sky : white, false);
         if (t.hasFocus() && !name.isEmpty() && name.getSize() < limit) {
-            sf::Text line(name, ResourceManager::getResource().getSideBarFont(),
-                          std::max(1, int(std::round(32 * scale))));
+            sf::Text line(name, resources.uiFont(), std::max(1, int(std::round(32 * scale))));
             line.setLetterSpacing(1.08f);
             panel(t, {225 + line.findCharacterPos(name.getSize()).x / scale, 575, 3, 34}, 0, gold, gold);
         }
@@ -128,14 +127,15 @@ struct Entry {
 };
 } // namespace
 
-void enterScore(sf::RenderWindow& window, const Session& session, bool won) {
+void enterScore(const ResourceManager& resources, sf::RenderWindow& window, const Session& session,
+                bool won) {
     Entry entry{session.score, won, {}};
     auto hit = [&](int x, int y) {
         auto p = window.mapPixelToCoords({x, y});
         return save.contains(p) ? 1 : skip.contains(p) ? 2 : 0;
     };
     while (window.isOpen()) {
-        entry.draw(window);
+        entry.draw(resources, window);
         sf::Event e;
         while (window.waitEvent(e)) {
             int action = 0;
@@ -190,8 +190,8 @@ void enterScore(sf::RenderWindow& window, const Session& session, bool won) {
 namespace {
 constexpr size_t perPage = 6;
 
-void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows, size_t page,
-                 bool failed) {
+void leaderboard(const ResourceManager& resources, sf::RenderTarget& t, P size,
+                 const std::vector<ScoreRow>& rows, size_t page, bool failed) {
     const float scale = std::min(size.x / 1380, size.y / 1000);
     const auto extent = size / scale;
     // Offset the results trophy into the header.
@@ -200,7 +200,7 @@ void leaderboard(sf::RenderTarget& t, P size, const std::vector<ScoreRow>& rows,
     trophy(t);
     t.setView(sf::View({690, 500}, extent));
     auto text = [&](const sf::String& s, float x, float y, float h, C c, bool center = true) {
-        arcade::label(t, scale, s, x, y, h, c, center);
+        arcade::label(resources.uiFont(), t, scale, s, x, y, h, c, center);
     };
     text("HIGH SCORES", 690, 218, 64, gold);
     if (rows.empty()) {
@@ -262,7 +262,7 @@ void HighScore::run() {
         failed = true;
     }
     size_t page = 0;
-    showUntilBack([&](P size) { leaderboard(m_window, size, rows, page, failed); },
+    showUntilBack([&](P size) { leaderboard(resources, m_window, size, rows, page, failed); },
                   [&](const sf::Event& e) {
                       int direction = 0;
                       if (e.type == sf::Event::MouseWheelScrolled)

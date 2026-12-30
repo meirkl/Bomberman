@@ -1,4 +1,5 @@
 #pragma once
+class ResourceManager;
 #include "rendering/GameLayout.h"
 #include "core/Simulation.h"
 #include <SFML/Graphics.hpp>
@@ -8,6 +9,7 @@ class Hud {
     void minimap(sf::RenderTarget&, const Simulation&, const GameLayout&);
 
   public:
-    void draw(sf::RenderTarget&, const Simulation&, const GameLayout&);
-    void title(sf::RenderWindow&, const GameLayout&, const std::string&);
+    void draw(const ResourceManager& resources, sf::RenderTarget&, const Simulation&, const GameLayout&);
+    void title(const ResourceManager& resources, sf::RenderWindow&, const GameLayout&,
+               const std::string&);
 };

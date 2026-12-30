@@ -6,6 +6,7 @@
 #include <SFML/System/Vector2.hpp>
 class Robot : public DynamicObject {
   public:
+    static constexpr int deathTicks = 60;
     Robot(const sf::Vector2f& position, Session& session);
 
     void tryToMove(const sf::Vector2f& offset) override;

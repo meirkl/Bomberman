@@ -37,8 +37,6 @@ constexpr ExplosionID joinFlames(ExplosionID a, ExplosionID b) {
 
 enum Direction { INIT, UP, DOWN, RIGHT, LEFT, STAND };
 
-constexpr const char* SPRITE_SHEET = "sprite_sheet";
-
 /// \brief generates a random number in given range
 /// \param min The smallest number
 /// \param max The biggest number

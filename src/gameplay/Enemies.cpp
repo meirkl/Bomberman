@@ -2,10 +2,9 @@
 #include "gameplay/Bomb.h"
 #include "gameplay/Enemies.h"
 Enemies::Enemies(const EnemyDefinition& def, sf::Vector2f position, size_t stage, int ordinal)
-    : DynamicObject(def.animation == AnimationSet::Boss ? sf::IntRect{0, 0, 50, 50}
-                                                        : sf::IntRect{0, def.row, 20, 30},
-                    {position.x, position.y - 10}),
-      m_animation(def.animation), m_health(def.health), m_direction(UP), m_score(def.points) {
+    : DynamicObject(def.art.right, {position.x, position.y - 10},
+                    def.boss ? sf::Vector2f{125, 125} : sf::Vector2f{50, 75}),
+      m_art(def.art), m_health(def.health), m_direction(UP), m_score(def.points) {
     navigation.behavior = def.alternate && ordinal % 2 ? Behavior::Flank : def.behavior;
     setSpeed(def.speed + def.perStage * (stage - 1));
 }

@@ -5,13 +5,13 @@
 #include "gameplay/DynamicObject.h"
 #include "app/Score.h"
 
-GameBoard::GameBoard(sf::RenderWindow& window) : Executable(window), layout(makeLayout()) {
+GameBoard::GameBoard(sf::RenderWindow& window, ResourceManager& assets)
+    : Executable(window, assets), layout(makeLayout()) {
     loadLevel();
 }
 
 void GameBoard::run() {
-    auto& resources = ResourceManager::getResource();
-    resources.playSound("music");
+    resources.playSound(SoundId::Music);
     while (m_window.isOpen()) {
         auto wait = m_timePerFrame - m_deltaTime - m_clock.getElapsedTime();
         if (wait > sf::Time::Zero)
@@ -36,9 +36,9 @@ void GameBoard::run() {
             if (outcome != Outcome::Playing)
                 loadLevel();
             if (game.state().collected)
-                resources.playSound("coin");
+                resources.playSound(SoundId::Coin);
             if (game.state().detonated)
-                resources.playSound("explosion");
+                resources.playSound(SoundId::Explosion);
             layout.follow(game.player().collisionCenter());
             display();
         }
@@ -52,7 +52,7 @@ GameLayout GameBoard::makeLayout() const {
 }
 
 void GameBoard::showStageEntry() {
-    hud.title(m_window, layout, "STAGE " + std::to_string(game.state().stage));
+    hud.title(resources, m_window, layout, "STAGE " + std::to_string(game.state().stage));
 }
 
 void GameBoard::loadLevel() {
@@ -96,11 +96,10 @@ bool GameBoard::processGameEvents() {
         if (!down && key == sf::Keyboard::Space) {
             input = {};
             game.pause(!game.state().paused);
-            auto& resources = ResourceManager::getResource();
             if (game.state().paused)
-                resources.pauseSound("music");
+                resources.pauseSound(SoundId::Music);
             else
-                resources.playSound("music");
+                resources.playSound(SoundId::Music);
         }
         if (game.state().paused)
             continue;
@@ -130,8 +129,8 @@ void GameBoard::display() {
     m_window.draw(background);
     drawWorld();
     if (m_debug && !game.blasts().cells.empty())
-        drawDebug(m_window, game, m_fps);
-    hud.draw(m_window, game, layout);
+        drawDebug(resources.uiFont(), m_window, game, m_fps);
+    hud.draw(resources, m_window, game, layout);
     m_window.display();
     ++m_frames;
     if (m_sampleClock.getElapsedTime().asSeconds() >= 0.5f) {
@@ -141,7 +140,7 @@ void GameBoard::display() {
 }
 
 void GameBoard::drawWorld() {
-    Renderer renderer(m_window, game.state().ticks);
+    Renderer renderer(resources, m_window, game.state().ticks);
     for (const auto& tile : game.grid())
         if (layout.camera.intersects(tile.getRect()))
             renderer.draw(tile);
@@ -159,6 +158,6 @@ void GameBoard::drawWorld() {
 }
 
 void GameBoard::endGame(bool won) {
-    ResourceManager::getResource().stopSound("music");
-    enterScore(m_window, game.state(), won);
+    resources.stopSound(SoundId::Music);
+    enterScore(resources, m_window, game.state(), won);
 }

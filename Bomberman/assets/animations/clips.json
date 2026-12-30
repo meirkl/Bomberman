@@ -1,0 +1,167 @@
+{
+  "WalkLeft": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2]
+  },
+  "WalkDown": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2]
+  },
+  "WalkUp": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2]
+  },
+  "WalkRight": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2]
+  },
+  "Death": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4, 5, 6]
+  },
+  "Bomb": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2]
+  },
+  "BaromRight": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "BaromLeft": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "BaromHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4]
+  },
+  "OnilRight": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "OnilLeft": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "OnilHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4]
+  },
+  "MinvoRight": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "MinvoLeft": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "MinvoHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4]
+  },
+  "PassRight": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "PassLeft": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "PassHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4]
+  },
+  "AltairRight": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "AltairLeft": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  },
+  "AltairHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4]
+  },
+  "Pontan": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1]
+  },
+  "PontanHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4]
+  },
+  "Master": {
+    "durationTicks": 90,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+  },
+  "MasterHit": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3, 4, 5, 6]
+  },
+  "FlameCenter": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "FlameUp": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "FlameDown": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "FlameRight": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "FlameLeft": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "FlameVertical": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "FlameHorizontal": {
+    "durationTicks": 24,
+    "loop": false,
+    "frames": [0, 1, 2, 3]
+  },
+  "Door": {
+    "durationTicks": 24,
+    "loop": true,
+    "frames": [0, 1, 2, 3]
+  }
+}

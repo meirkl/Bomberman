@@ -1,8 +1,0 @@
-# code  name     behavior   speed  perStage  points  health  spriteRow  animation
-B       Barom    wander      96      12         100      1       90     standard
-O       Onil     hunt        96      12         200      1      120     standard
-M       Minvo    ambush      96      12         800      1      150     standard
-P       Pass     evade       96      12        4000      1      180     standard
-T       Pontan   ghost       96      12        8000      1      210     ghost
-A       Altair   alternate   96      12       10000      1      240     standard
-$       Master   wander     120       0       12000      3        0     boss
