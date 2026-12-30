@@ -25,6 +25,9 @@ Outcome Simulation::step(Input input) {
         loadLevel();
         return Outcome::Advanced;
     }
+    // Carry end-of-tick expirations into the next forecast snapshot.
+    for (int i : m_tiles.changes())
+        m_blast.cells[i] = {m_tiles.at(i).kind()};
     m_tiles.beginTick();
     if (m_session.remaining == 0 && !m_flood)
         floodWithEnemies();
@@ -168,18 +171,25 @@ void Simulation::moveEnemies() {
 
 void Simulation::explodeBombs() {
     using Kind = BlastMap::Kind;
-    m_blast.width = int(m_tiles.width());
-    m_blast.cells.clear();
-    for (auto& tile : m_tiles) {
-        BlastMap::Cell cell{tile.kind()};
+    if (m_blast.cells.empty()) {
+        m_blast.width = m_tiles.width();
+        for (const auto& tile : m_tiles)
+            m_blast.cells.push_back({tile.kind()});
+    }
+    for (int i : m_blast.affected)
+        m_blast.cells[i] = {m_tiles.at(i).kind()};
+    for (int i : m_tiles.changes())
+        m_blast.cells[i] = {m_tiles.at(i).kind()};
+    for (int i : m_tiles.activeTiles()) {
+        const auto& tile = m_tiles.at(i);
+        auto& cell = m_blast.cells[i];
         if (cell.kind == Kind::Bomb)
             cell.ticks = static_cast<Bomb*>(tile.getObject())->tick();
         if (cell.kind == Kind::Flame)
             cell.clearAt = static_cast<Explosion*>(tile.getObject())->remaining();
-        m_blast.cells.push_back(cell);
     }
-    m_blast.forecast(int(m_robot->getBombRadius()));
-    for (int i = 0; i < int(m_blast.cells.size()); ++i) {
+    m_blast.forecast(int(m_robot->getBombRadius()), m_tiles.activeTiles());
+    for (int i : m_blast.affected) {
         auto& cell = m_blast.cells[i];
         if (cell.ticks != 0)
             continue;

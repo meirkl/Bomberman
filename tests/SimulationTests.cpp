@@ -26,6 +26,9 @@ static void escapePlacedBomb() {
         game.step();
     assert(!enemy.dying());
     assert(game.grid().at(start).kind() != TileKind::Flame);
+    assert(game.blasts().affected.empty());
+    for (const auto& cell : game.blasts().cells)
+        assert(cell.ticks == BlastMap::safe() && cell.clearAt == 0);
     for (int index : game.grid().activeTiles())
         assert(game.grid().at(index).kind() == TileKind::Pickup);
 }

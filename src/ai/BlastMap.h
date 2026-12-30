@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <vector>
 #include <queue>
+#include <ranges>
 #include <functional>
 
 // One immutable snapshot per simulation tick. Equal-time blasts see the same walls.
@@ -18,6 +19,7 @@ struct BlastMap {
     };
     int width = 0;
     std::vector<Cell> cells;
+    std::vector<int> affected;
 
     int neighbor(int i, Direction dir) const {
         if (i < 0 || i >= int(cells.size()))
@@ -40,10 +42,13 @@ struct BlastMap {
         return i < 0 || cells[i].kind == Kind::Wall || cells[i].kind == Kind::Door;
     }
 
-    void forecast(int radius) {
+    void forecast(int radius) { forecast(radius, std::views::iota(0, int(cells.size()))); }
+
+    void forecast(int radius, const auto& candidates) {
+        affected.clear();
         using Event = std::pair<int, int>; // tick, then tile index for stable ties
         std::priority_queue<Event, std::vector<Event>, std::greater<>> pending;
-        for (int i = 0; i < int(cells.size()); ++i)
+        for (int i : candidates)
             if (cells[i].kind == Kind::Bomb)
                 pending.emplace(cells[i].ticks, i);
         while (!pending.empty()) {
@@ -51,6 +56,7 @@ struct BlastMap {
             pending.pop();
             if (time != cells[origin].ticks)
                 continue; // A chain reaction already brought this bomb forward.
+            affected.push_back(origin);
             cells[origin].clearAt = time + flameDuration;
             for (auto dir : {UP, DOWN, LEFT, RIGHT}) {
                 int i = origin;
@@ -66,6 +72,8 @@ struct BlastMap {
                         }
                         break;
                     }
+                    if (c.ticks == safe())
+                        affected.push_back(i);
                     c.clearAt = std::max(c.clearAt, time + flameDuration);
                     const bool hitsBox = c.kind == Kind::Box && time <= c.ticks;
                     if (time <= c.ticks) {

@@ -58,6 +58,15 @@ static void staggeredBlasts() {
 }
 
 int main() {
+    // A bomb rescheduled by a chain must not extend the flame at its old deadline.
+    BlastMap chain;
+    chain.width = 5;
+    chain.cells.resize(5);
+    chain.cells[1] = {BlastMap::Kind::Bomb, 7};
+    chain.cells[2] = {BlastMap::Kind::Bomb, 87};
+    chain.forecast(2);
+    assert(chain.cells[4].clearAt == 7 + flameDuration);
+    assert(chain.affected.size() == 5);
     staggeredBlasts();
     earlyEnds();
     overlappingBlasts();
