@@ -11,10 +11,6 @@ sf::Vector2f Tile::getPosition() const {
 bool Tile::isEmpty() const {
     return !m_staticObject;
 }
-void Tile::setObject(std::unique_ptr<StaticObject>&& object) {
-    if (!dynamic_cast<HardBrick*>(m_staticObject.get()))
-        m_staticObject = std::move(object);
-}
 StaticObject* Tile::getObject() const {
     return m_staticObject.get();
 }

@@ -21,37 +21,47 @@ inline void collect(Robot& player, PowerUps& power) {
         player.collideWithPotion(*p);
 }
 
-inline void resolveContacts(Grid& grid, DynamicObject& actor) {
+template <class Actor> void resolveContacts(Grid& grid, Actor& actor) {
     if (actor.dying())
         return;
     const auto r = actor.getGlobalBounds();
-    auto player = dynamic_cast<Robot*>(&actor);
-    auto enemy = dynamic_cast<Enemies*>(&actor);
+    constexpr bool player = std::is_same_v<Actor, Robot>;
     const int bottom = std::min(grid.height() - 1, int((r.top + r.height) / Grid::side));
     const int right = std::min(grid.width() - 1, int((r.left + r.width) / Grid::side));
     for (int y = std::max(0, int(r.top / Grid::side)); y <= bottom; ++y) {
         for (int x = std::max(0, int(r.left / Grid::side)); x <= right; ++x) {
-            auto obj = grid.at(y * grid.width() + x).getObject();
+            auto& tile = grid.at(y * grid.width() + x);
+            auto obj = tile.getObject();
             if (actor.dying())
                 return;
             if (!obj || !actor.collide(*obj))
                 continue;
-            if (dynamic_cast<Explosion*>(obj))
+            switch (tile.kind()) {
+            case TileKind::Flame:
                 actor.explode();
-            else if (dynamic_cast<Door*>(obj))
+                break;
+            case TileKind::Door:
                 actor.collideWithDoor();
-            else if (auto bomb = dynamic_cast<Bomb*>(obj))
-                actor.collideWithBomb(*bomb);
-            else if (auto power = dynamic_cast<PowerUps*>(obj)) {
-                if (player)
-                    collect(*player, *power);
-            } else if (dynamic_cast<SoftBrick*>(obj)) {
-                if (player)
-                    player->collideWithSoftBrick();
-                else if (enemy && enemy->navigation.behavior != Behavior::Ghost)
+                break;
+            case TileKind::Bomb:
+                actor.collideWithBomb(static_cast<const Bomb&>(*obj));
+                break;
+            case TileKind::Pickup:
+                if constexpr (player)
+                    collect(actor, static_cast<PowerUps&>(*obj));
+                break;
+            case TileKind::Box:
+                if constexpr (player)
+                    actor.collideWithSoftBrick();
+                else if (actor.navigation.behavior != Behavior::Ghost)
                     actor.collideWithBrick();
-            } else if (dynamic_cast<HardBrick*>(obj))
+                break;
+            case TileKind::Wall:
                 actor.collideWithBrick();
+                break;
+            case TileKind::Floor:
+                break;
+            }
         }
     }
 }

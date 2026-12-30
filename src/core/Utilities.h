@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <random>
 
+enum class TileKind : uint8_t { Floor, Wall, Box, Bomb, Flame, Door, Pickup };
+
 enum ExplosionID {
     CENTER_EXPLOSION,
     UP_EXPLOSION,

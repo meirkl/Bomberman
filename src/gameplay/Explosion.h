@@ -10,6 +10,7 @@ class Explosion final : public StaticObject {
     bool m_origin;
 
   public:
+    TileKind kind() const final { return TileKind::Flame; }
     bool bombOrigin() const { return m_origin; }
     Explosion(ExplosionID shape, sf::Vector2f position, bool origin = false);
     void add(ExplosionID shape, bool origin = false);

@@ -1,6 +1,7 @@
 #pragma once
 #include "core/Tile.h"
 #include <vector>
+#include <set>
 
 struct Position {
     int x, y;
@@ -10,6 +11,11 @@ struct Position {
 class Grid {
     std::vector<Tile> cells;
     int columns = 0;
+    std::set<int> active;
+    std::vector<int> changed;
+    static bool needsUpdate(TileKind kind) {
+        return kind == TileKind::Bomb || kind == TileKind::Flame || kind == TileKind::Pickup;
+    }
 
   public:
     static constexpr float side = 24.f * SCALE;
@@ -31,9 +37,39 @@ class Grid {
     auto end() { return cells.end(); }
     auto begin() const { return cells.begin(); }
     auto end() const { return cells.end(); }
+    void beginTick() { changed.clear(); }
+    const auto& changes() const { return changed; }
+    const auto& activeTiles() const { return active; }
+    void set(int i, std::unique_ptr<StaticObject> obj) {
+        auto& tile = at(i);
+        if (tile.kind() == TileKind::Wall)
+            return;
+        tile.m_staticObject = std::move(obj);
+        if (needsUpdate(tile.kind()))
+            active.insert(i);
+        else
+            active.erase(i);
+        changed.push_back(i);
+    }
+    void update(std::mt19937& random) {
+        // Stable board order keeps simultaneous pickup rolls reproducible.
+        for (auto it = active.begin(); it != active.end();) {
+            auto& tile = at(*it);
+            auto before = tile.kind();
+            tile.update(random);
+            if (tile.kind() != before)
+                changed.push_back(*it);
+            if (needsUpdate(tile.kind()))
+                ++it;
+            else
+                it = active.erase(it);
+        }
+    }
     void append(std::unique_ptr<StaticObject> obj) {
         int i = int(cells.size());
         cells.emplace_back(sf::FloatRect{(i % columns) * side, (i / columns) * side, side, side},
                            std::move(obj));
+        if (needsUpdate(cells.back().kind()))
+            active.insert(i);
     }
 };

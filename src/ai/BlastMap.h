@@ -5,7 +5,7 @@
 
 // One immutable snapshot per simulation tick. Equal-time blasts see the same walls.
 struct BlastMap {
-    enum class Kind { Floor, Wall, Box, Bomb, Flame, Door, Pickup };
+    using Kind = TileKind;
     static constexpr int safe() { return 1000000; }
     struct Cell {
         Kind kind = Kind::Floor;

@@ -8,11 +8,13 @@ class Brick : public StaticObject {
 };
 class HardBrick : public Brick {
   public:
+    TileKind kind() const final { return TileKind::Wall; }
     explicit HardBrick(const sf::Vector2f& position);
     bool isExpired() const override;
 };
 class SoftBrick : public Brick {
   public:
+    TileKind kind() const final { return TileKind::Box; }
     explicit SoftBrick(const sf::Vector2f& position);
     bool isExpired() const override;
 };

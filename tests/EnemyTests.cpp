@@ -5,7 +5,7 @@ static void bombContact(const EnemyDefinition& def) {
     Grid grid(5);
     for (int i = 0; i < 25; ++i)
         grid.append(nullptr);
-    grid.at(12).setObject(std::make_unique<Bomb>(sf::Vector2f{120, 120}));
+    grid.set(12, std::make_unique<Bomb>(sf::Vector2f{120, 120}));
     auto& bomb = *grid.at(12).getObject();
     Enemies enemy(def, {120, 120}, 1);
     // The bomb sprite is narrower than its cell. A trapped enemy near

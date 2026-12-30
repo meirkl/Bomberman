@@ -8,9 +8,12 @@ struct Tile {
     explicit Tile(const sf::FloatRect& rect, std::unique_ptr<StaticObject>&& object = nullptr);
     sf::Vector2f getPosition() const;
     bool isEmpty() const;
-    void setObject(std::unique_ptr<StaticObject>&& object);
+    TileKind kind() const { return m_staticObject ? m_staticObject->kind() : TileKind::Floor; }
     StaticObject* getObject() const;
     sf::FloatRect getRect() const;
+
+  private:
+    friend class Grid;
     void update(std::mt19937& random);
     static bool isPrime(unsigned val);
     sf::FloatRect m_rect;
