@@ -11,7 +11,7 @@ int main() {
     // Check every shipped entry against the two original PNG dimensions.
     const Atlas shipped(ASSET_DIR, {{{350, 500}, {750, 100}, {}}});
     for (size_t i = 0; i < spriteNames.size(); ++i)
-        assert(shipped.frame(static_cast<SpriteId>(i)).rect.width > 0);
+        assert(shipped.frame(static_cast<SpriteId>(i)).rect.size.x > 0);
 
     const fs::path root = "atlas-test";
     const auto strips = root / "textures/atlas.json";
@@ -43,14 +43,14 @@ int main() {
     };
     reset();
     const Atlas atlas(root, sizes);
-    assert(atlas.frame(SpriteId::Bomb, 0).rect == sf::IntRect(88, 2, 40, 30));
-    assert(atlas.frame(SpriteId::Bomb, 2).rect.left == 48);
-    assert(atlas.frame(SpriteId::Bomb, 4).rect.left == 8);
-    assert(atlas.frame(SpriteId::Bomb, 6).rect.left == 48);
-    assert(atlas.frame(SpriteId::Bomb, 8).rect.left == 88);
-    assert(atlas.frame(SpriteId::Master, 200).rect.left == 120);
+    assert(atlas.frame(SpriteId::Bomb, 0).rect == sf::IntRect({88, 2}, {40, 30}));
+    assert(atlas.frame(SpriteId::Bomb, 2).rect.position.x == 48);
+    assert(atlas.frame(SpriteId::Bomb, 4).rect.position.x == 8);
+    assert(atlas.frame(SpriteId::Bomb, 6).rect.position.x == 48);
+    assert(atlas.frame(SpriteId::Bomb, 8).rect.position.x == 88);
+    assert(atlas.frame(SpriteId::Master, 200).rect.position.x == 120);
     assert(atlas.frame(SpriteId::Master).texture == TextureId::Boss);
-    assert(atlas.frame(SpriteId::Heart, 17).rect.left == 0);
+    assert(atlas.frame(SpriteId::Heart, 17).rect.position.x == 0);
 
     auto invalid = [&](const fs::path& path, const std::string& data) {
         reset();

@@ -6,7 +6,7 @@
 Tile::Tile(const sf::FloatRect& rect, std::unique_ptr<StaticObject>&& object)
     : m_rect{rect}, m_staticObject(std::move(object)) {}
 sf::Vector2f Tile::getPosition() const {
-    return {m_rect.left, m_rect.top};
+    return m_rect.position;
 }
 bool Tile::isEmpty() const {
     return !m_staticObject;

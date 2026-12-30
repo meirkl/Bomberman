@@ -16,16 +16,18 @@ int main() {
                                     {5120, 1440}}) {
             GameLayout l(screen, world, Grid::side);
             auto v = l.viewport;
-            assert(v.left >= 0 && v.top >= 0 && v.top + v.height <= screen.y);
-            assert(v.left + v.width < l.sidebar * l.scale && (l.sidebar + 328) * l.scale <= screen.x);
-            assert(std::abs(v.width / l.camera.width - v.height / l.camera.height) < .001f);
+            assert(v.position.x >= 0 && v.position.y >= 0 && v.position.y + v.size.y <= screen.y);
+            assert(v.position.x + v.size.x < l.sidebar * l.scale &&
+                   (l.sidebar + 328) * l.scale <= screen.x);
+            assert(std::abs(v.size.x / l.camera.size.x - v.size.y / l.camera.size.y) < .001f);
             auto map = l.map();
-            assert(map.left >= l.sidebar && map.left + map.width <= l.sidebar + 328);
-            assert(std::abs(map.width / world.x - map.height / world.y) < .001f);
+            assert(map.position.x >= l.sidebar && map.position.x + map.size.x <= l.sidebar + 328);
+            assert(std::abs(map.size.x / world.x - map.size.y / world.y) < .001f);
             auto check = [&](P p) {
                 auto c = l.camera;
-                assert(c.left >= 0 && c.top >= 0);
-                assert(c.left + c.width <= world.x + .001f && c.top + c.height <= world.y + .001f);
+                assert(c.position.x >= 0 && c.position.y >= 0);
+                assert(c.position.x + c.size.x <= world.x + .001f &&
+                       c.position.y + c.size.y <= world.y + .001f);
                 assert(c.contains(p));
             };
             auto spawn = game.player().collisionCenter();
@@ -37,13 +39,15 @@ int main() {
                     l.follow(p);
                     check(p);
                 }
-                assert(std::abs(l.camera.left - (p.x == 30 ? 0 : world.x - l.camera.width)) < .001f);
-                assert(std::abs(l.camera.top - (p.y == 30 ? 0 : world.y - l.camera.height)) < .001f);
+                assert(std::abs(l.camera.position.x - (p.x == 30 ? 0 : world.x - l.camera.size.x)) <
+                       .001f);
+                assert(std::abs(l.camera.position.y - (p.y == 30 ? 0 : world.y - l.camera.size.y)) <
+                       .001f);
             }
             l.follow(world / 2.f);
-            assert(l.camera.top > 0 && l.camera.top < (world.y - l.camera.height) / 2);
+            assert(l.camera.position.y > 0 && l.camera.position.y < (world.y - l.camera.size.y) / 2);
             l.follow(world / 2.f, true);
-            assert(std::abs(l.camera.top - (world.y - l.camera.height) / 2) < .001f);
+            assert(std::abs(l.camera.position.y - (world.y - l.camera.size.y) / 2) < .001f);
         }
     }
 }

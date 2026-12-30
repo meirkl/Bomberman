@@ -19,7 +19,7 @@ Atlas::Sizes ResourceManager::loadTextures(const std::filesystem::path& root) {
 
 ResourceManager::ResourceManager(const std::filesystem::path& root) : atlas(root, loadTextures(root)) {
     const auto typeface = root / "fonts/Rubik-Bold.ttf";
-    if (!font.loadFromFile(typeface.string()))
+    if (!font.openFromFile(typeface.string()))
         throw std::runtime_error("Cannot load font " + typeface.string());
     auto load = [&](SoundId id, const char* name, float volume) {
         const auto path = root / "audio" / name;
@@ -27,7 +27,7 @@ ResourceManager::ResourceManager(const std::filesystem::path& root) : atlas(root
         if (!sound.openFromFile(path.string()))
             throw std::runtime_error("Cannot open audio " + path.string());
         sound.setVolume(volume);
-        sound.setLoop(id == SoundId::Music);
+        sound.setLooping(id == SoundId::Music);
     };
     load(SoundId::Click, "sfx/click.ogg", 100);
     load(SoundId::Explosion, "sfx/explosion.ogg", 20);
@@ -42,7 +42,7 @@ sf::Sprite ResourceManager::sprite(SpriteId id, unsigned tick) const {
 
 void ResourceManager::playSound(SoundId id) {
     auto& sound = sounds.at(static_cast<size_t>(id));
-    if (sound.getStatus() != sf::Music::Playing)
+    if (sound.getStatus() != sf::SoundSource::Status::Playing)
         sound.play();
 }
 void ResourceManager::stopSound(SoundId id) {

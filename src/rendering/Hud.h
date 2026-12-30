@@ -5,7 +5,7 @@ class ResourceManager;
 #include <SFML/Graphics.hpp>
 
 class Hud {
-    sf::VertexArray terrain{sf::Quads};
+    sf::VertexArray terrain{sf::PrimitiveType::Triangles};
     sf::FloatRect cachedMap;
     unsigned cachedTick = 0;
     void minimap(sf::RenderTarget&, const Simulation&, const GameLayout&);

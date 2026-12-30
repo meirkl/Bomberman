@@ -167,7 +167,7 @@ static void corner(Point incoming, Point outgoing, float speed) {
     SmartMove move;
     move.behavior = Behavior::Hunt;
     auto wallCenter = start + outgoing;
-    sf::FloatRect wall(wallCenter.x - 30, wallCenter.y - 30, 60, 60);
+    sf::FloatRect wall({wallCenter.x - 30, wallCenter.y - 30}, {60, 60});
     Point position = start - Point(30, 40);
     bool turned = false;
     for (int frame = 0; frame < 100; ++frame) {
@@ -182,8 +182,8 @@ static void corner(Point incoming, Point outgoing, float speed) {
         assert(delta.x == 0 || delta.y == 0);
         assert(std::abs(delta.x) + std::abs(delta.y) <= speed);
         position += delta;
-        sf::FloatRect body(position.x + 7.5f, position.y + 25.f, 37.5f, 37.5f);
-        assert(!body.intersects(wall));
+        sf::FloatRect body({position.x + 7.5f, position.y + 25.f}, {37.5f, 37.5f});
+        assert(!body.findIntersection(wall));
     }
     assert(false && "Failed to reach the robot");
 }

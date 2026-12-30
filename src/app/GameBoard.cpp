@@ -94,32 +94,35 @@ void GameBoard::loadLevel() {
 }
 
 bool GameBoard::processGameEvents() {
-    sf::Event e;
-    while (m_window.pollEvent(e)) {
-        if (e.type == sf::Event::Closed) {
+    while (auto event = m_window.pollEvent()) {
+        const auto& e = *event;
+        if (e.is<sf::Event::Closed>()) {
             m_window.close();
             return false;
         }
-        if (e.type == sf::Event::Resized && e.size.width && e.size.height) {
+        if (auto resized = e.getIf<sf::Event::Resized>();
+            resized && resized->size.x && resized->size.y) {
             layout = makeLayout();
             layout.follow(game.player().collisionCenter(), true);
             if (game.state().paused)
                 display();
         }
-        if (e.type == sf::Event::LostFocus)
+        if (e.is<sf::Event::FocusLost>())
             input = {};
-        bool down = e.type == sf::Event::KeyPressed;
-        if (!down && e.type != sf::Event::KeyReleased)
+        const auto* press = e.getIf<sf::Event::KeyPressed>();
+        const auto* release = e.getIf<sf::Event::KeyReleased>();
+        if (!press && !release)
             continue;
-        const auto key = e.key.code;
-        if (key == sf::Keyboard::Escape && down)
+        const bool down = press != nullptr;
+        const auto key = press ? press->code : release->code;
+        if (key == sf::Keyboard::Key::Escape && down)
             return false;
-        if (!down && (key == sf::Keyboard::F3 || key == sf::Keyboard::D)) {
+        if (!down && (key == sf::Keyboard::Key::F3 || key == sf::Keyboard::Key::D)) {
             m_debug = !m_debug;
             if (game.state().paused)
                 display();
         }
-        if (!down && key == sf::Keyboard::Space) {
+        if (!down && key == sf::Keyboard::Key::Space) {
             input = {};
             game.pause(!game.state().paused);
             if (game.state().paused)
@@ -129,12 +132,12 @@ bool GameBoard::processGameEvents() {
         }
         if (game.state().paused)
             continue;
-        if (down && key == sf::Keyboard::X)
+        if (down && key == sf::Keyboard::Key::X)
             input.bomb = true;
-        for (auto [button, direction] : {std::pair{sf::Keyboard::Up, UP},
-                                         {sf::Keyboard::Down, DOWN},
-                                         {sf::Keyboard::Left, LEFT},
-                                         {sf::Keyboard::Right, RIGHT}}) {
+        for (auto [button, direction] : {std::pair{sf::Keyboard::Key::Up, UP},
+                                         {sf::Keyboard::Key::Down, DOWN},
+                                         {sf::Keyboard::Key::Left, LEFT},
+                                         {sf::Keyboard::Key::Right, RIGHT}}) {
             if (button == key && (down || input.direction == direction))
                 input.direction = down ? direction : STAND;
         }
@@ -145,10 +148,11 @@ bool GameBoard::processGameEvents() {
 void GameBoard::display() {
 
     m_window.clear({6, 12, 28});
-    const auto [x, y, w, h] = layout.viewport;
+    const auto [x, y] = layout.viewport.position;
+    const auto [w, h] = layout.viewport.size;
     const auto size = m_window.getSize();
     sf::View view(layout.camera);
-    view.setViewport({x / size.x, y / size.y, w / size.x, h / size.y});
+    view.setViewport({{x / size.x, y / size.y}, {w / size.x, h / size.y}});
     m_window.setView(view);
     sf::RectangleShape background(layout.world);
     background.setFillColor({51, 131, 52});
@@ -168,7 +172,7 @@ void GameBoard::display() {
 void GameBoard::drawWorld() {
     Renderer renderer(resources, m_window, game.state().ticks);
     for (const auto& tile : game.grid())
-        if (layout.camera.intersects(tile.getRect()))
+        if (layout.camera.findIntersection(tile.getRect()))
             renderer.draw(tile);
     for (const auto& enemy : game.enemies())
         renderer.draw(*enemy);
@@ -202,7 +206,7 @@ void GameBoard::endGame(bool won) {
         auto label = [&](const std::string& text, float y, float h, sf::Color c) {
             arcade::label(resources.uiFont(), m_window, scale, text, 500, y, h, c, true);
         };
-        arcade::panel(m_window, {80, 270, 840, 460}, 24, {31, 52, 91}, {12, 22, 47});
+        arcade::panel(m_window, {{80, 270}, {840, 460}}, 24, {31, 52, 91}, {12, 22, 47});
         label("PRACTICE   /   " + game.stageInfo().name, 344, 28, {171, 198, 242});
         label(won ? "LEVEL CLEAR" : "GAME OVER", 435, 65, {255, 208, 64});
         label(std::to_string(game.state().score) + " points", 536, 46, sf::Color::White);

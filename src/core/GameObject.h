@@ -19,10 +19,8 @@ class GameObject {
     void move(sf::Vector2f delta) { position += delta; }
     SpriteId spriteId() const { return sprite; }
     sf::Vector2f size() const { return extent; }
-    virtual sf::FloatRect getGlobalBounds() const {
-        return {position.x, position.y, extent.x, extent.y};
-    }
+    virtual sf::FloatRect getGlobalBounds() const { return {position, extent}; }
     bool collide(const GameObject& other) const {
-        return getGlobalBounds().intersects(other.getGlobalBounds());
+        return getGlobalBounds().findIntersection(other.getGlobalBounds()).has_value();
     }
 };

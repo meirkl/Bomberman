@@ -15,7 +15,7 @@ static void bombContact(const EnemyDefinition& def) {
     resolveContacts(grid, enemy);
     assert(enemy.collisionCenter().x == 172);
     // Start with the left edge of the body just inside the bomb.
-    enemy.move({166 - enemy.getGlobalBounds().left, 0});
+    enemy.move({166 - enemy.getGlobalBounds().position.x, 0});
     assert(enemy.collide(bomb));
     auto start = enemy.getPosition();
     enemy.steer({-3, 0});

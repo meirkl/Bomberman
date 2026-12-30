@@ -2,7 +2,7 @@
 
 ## Play on an Apple Silicon Mac
 
-Double-click **Play Bomberman.command**. The launcher builds with C++23, runs the tests, and starts the game. A fresh build needs Xcode command line tools with C++23 support and internet access for SFML 2.6.2. If CMake 3.22 or newer is missing, the script uses Python 3 and pip to install CMake into the ignored `.mac-build` directory. The v2.0 game has no Thor dependency.
+Double-click **Play Bomberman.command**. The launcher builds with C++23, runs the tests, and starts the game. A fresh build needs Xcode command line tools with C++23 support and internet access for [SFML 3.1.0](https://www.sfml-dev.org/download/sfml/3.1.0/). The setup script downloads the official archive for your Mac architecture, verifies its SHA-256 checksum and caches the SDK under `.mac-build`. If CMake 3.22 or newer is missing, the script uses Python 3 and pip to install CMake into the ignored `.mac-build` directory. The active build no longer uses Thor or the legacy Windows headers.
 
 The game opens in a resizable macOS window. Use the native red, yellow and green buttons to close, minimize or expand it.
 
@@ -77,8 +77,9 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
 | v2.7 | Seeded simulation, timed escapes, selective route caches, active tiles, queued blasts, incremental minimap and SQLite paging |
 | v2.8 | Ten-stage campaign, level previews, practice records, Continue and twin-boss finale |
+| v2.9 | SFML 3.1.0, typed events, triangle rendering and verified Mac SDK downloads |
 
-The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
+**Rebuild after switching branches** to use the matching executable. The SFML 3 launcher uses `.mac-build/build-3.1` to keep the SFML 2 build separate. For example, from the repository root run
 
 ```sh
 git switch v1.2
@@ -135,15 +136,15 @@ BOMBERMAN_SEED=2015 ./Play\ Bomberman.command
 
 Use the top-level CMake project for current builds. The repository includes [nlohmann/json 3.12.0](third_party/nlohmann/json.hpp) under its [MIT license](third_party/nlohmann/LICENSE.MIT). The original Visual Studio project and bundled Windows libraries are historical files. The last unchanged version of the college project is on branch `v1.0`.
 
-Run `./tests/run.sh` with CMake and a C++23 compiler to exercise all ten suites without launching the game. The headless build uses SFML vector and rectangle headers and links no SFML libraries. To run the CMake commands directly, use
+Run `./tests/run.sh` with CMake and a C++23 compiler to exercise all ten suites without launching the game. The headless build uses SFML vector and rectangle headers and links no SFML libraries. For direct CMake commands on macOS, first run `source ./setup-sfml-mac.sh` from the project root in Bash. This puts the cached CMake on the path and sets `SFML_DIR`.
 
 ```sh
-cmake -S . -B .mac-build/headless -DBUILD_GAME=OFF
-cmake --build .mac-build/headless --parallel
-ctest --test-dir .mac-build/headless --output-on-failure
+cmake -S . -B .mac-build/headless-3.1 -DBUILD_GAME=OFF
+cmake --build .mac-build/headless-3.1 --parallel
+ctest --test-dir .mac-build/headless-3.1 --output-on-failure
 ```
 
-CMake requires SQLite 3 development headers and the library, included with the macOS SDK. For graphical builds outside the Mac launcher, provide SFML 2.6 with graphics, window, audio and system modules. Run the executable from `Bomberman/` so its relative asset paths and legacy score file resolve correctly.
+CMake requires SQLite 3 development headers and the library, included with the macOS SDK. Outside the Mac setup script, install the SFML 3.1.0 SDK with Graphics and Audio. If CMake cannot find it, set `SFML_DIR` to the directory containing `SFMLConfig.cmake`. Run the executable from `Bomberman/` so its relative asset paths and legacy score file resolve correctly.
 
 ## Design diagrams
 
@@ -170,8 +171,8 @@ From the repository root on macOS, run these commands after the initial build.
 
 ```sh
 ./tests/run.sh
-.mac-build/tools/cmake/data/bin/cmake --build .mac-build/headless --target Benchmarks
-(cd Bomberman && ../.mac-build/headless/Benchmarks)
+.mac-build/tools/cmake/data/bin/cmake --build .mac-build/headless-3.1 --target Benchmarks
+(cd Bomberman && ../.mac-build/headless-3.1/Benchmarks)
 ```
 
 Each stage runs 80 seeded openings of 120 ticks. Timing excludes loading the level and drawing frames. Separate 64 × 64 synthetic tests include copying a fresh board and forecasting 5, 100 or 500 bombs. Compare repeated release builds on the same machine.

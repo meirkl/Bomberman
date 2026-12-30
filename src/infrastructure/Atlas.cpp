@@ -29,10 +29,10 @@ Atlas::Atlas(const std::filesystem::path& root, const Sizes& sizes) {
         config::fields(dimensions, {"width", "height"});
         auto& clip = clips[i];
         auto& r = clip.strip.rect;
-        r.left = config::integer(pos.at("x"), "x");
-        r.top = config::integer(pos.at("y"), "y");
-        r.width = config::integer(dimensions.at("width"), "width", 1);
-        r.height = config::integer(dimensions.at("height"), "height", 1);
+        r.position.x = config::integer(pos.at("x"), "x");
+        r.position.y = config::integer(pos.at("y"), "y");
+        r.size.x = config::integer(dimensions.at("width"), "width", 1);
+        r.size.y = config::integer(dimensions.at("height"), "height", 1);
         clip.count = config::integer(entry.at("frameCount"), "frameCount", 1);
         const auto sheet = entry.at("texture").get<std::string>();
         if (sheet == "World")
@@ -42,7 +42,8 @@ Atlas::Atlas(const std::filesystem::path& root, const Sizes& sizes) {
         else
             throw std::runtime_error("Unknown texture " + sheet);
         const auto size = sizes.at(static_cast<size_t>(clip.strip.texture));
-        if (r.left + 1LL * r.width * clip.count > size.x || r.top + 1LL * r.height > size.y)
+        if (r.position.x + 1LL * r.size.x * clip.count > size.x ||
+            r.position.y + 1LL * r.size.y > size.y)
             throw std::runtime_error("Sprite strip exceeds texture bounds");
     });
     for (size_t i = 0; i < clips.size(); ++i)
@@ -78,6 +79,6 @@ SpriteFrame Atlas::frame(SpriteId id, unsigned tick) const {
     auto result = clip.strip;
     const auto time = clip.loop ? tick % clip.duration : std::min(tick, clip.duration - 1);
     const auto index = time * clip.order.size() / clip.duration;
-    result.rect.left += result.rect.width * clip.order[index];
+    result.rect.position.x += result.rect.size.x * clip.order[index];
     return result;
 }

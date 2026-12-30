@@ -127,8 +127,7 @@ void Simulation::moveRobot(Direction m_robotDirection) {
             auto next = &m_tiles.at(neighbor);
             if (next->kind() != TileKind::Wall && next->kind() != TileKind::Box) {
                 const auto r = tile->getRect();
-                const auto delta = sf::Vector2f(r.left + r.width / 2, r.top + r.height / 2) -
-                                   m_robot->collisionCenter();
+                const auto delta = r.getCenter() - m_robot->collisionCenter();
                 const float speed = std::abs(step.x) + std::abs(step.y);
                 auto assist = [speed](float gap) {
                     return std::abs(gap) <= 19.f ? std::max(-speed, std::min(speed, gap)) : 0.f;
@@ -163,7 +162,7 @@ void Simulation::moveEnemies() {
         } else {
             const auto center = enemy->collisionCenter();
             const auto delta = ai.nextStep(m_nav, m_blast, m_tiles.index(center), center, Grid::side,
-                                           enemy->speed() * dt, enemy->getGlobalBounds().width / 2);
+                                           enemy->speed() * dt, enemy->getGlobalBounds().size.x / 2);
             enemy->steer(delta);
         }
         resolveContacts(m_tiles, *enemy);
