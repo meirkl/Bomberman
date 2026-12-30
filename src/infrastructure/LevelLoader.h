@@ -7,6 +7,7 @@
 struct StageInfo {
     std::string path, name, difficulty;
     size_t speedTier;
+    int seconds;
 };
 
 struct Level {

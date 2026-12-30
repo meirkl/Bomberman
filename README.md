@@ -16,18 +16,22 @@ Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable
 
 ## Campaign
 
-Clear all six stages in order to win. Each intro shows your progress and the difficulty of the next map. You have four minutes per stage before reinforcements arrive.
+Clear all ten stages in order to win. The stage intro shows your progress and difficulty. When the clock runs out, reinforcements arrive. Ice cream restores the current stage’s full time.
 
-| Stage | Difficulty | Enemies | What to watch for |
-| --- | --- | ---: | --- |
-| 1 · First Steps | Easy | 6 | Practice escaping your own blasts against wandering enemies. |
-| 2 · Box Works | Normal | 10 | Clear a retreat path before opening a lane to a hunter. |
-| 3 · The Keep | Hard | 10 | The first boss takes three separate hits. |
-| 4 · Crossroads | Hard | 12 | Open the four sectors one at a time to limit ambushes. |
-| 5 · Ghost Ring | Expert | 13 | A Pontan can cut through the boxes between rings. |
-| 6 · Twin Vaults | Master | 15 | Two bosses guard separate chambers. Leave room to retreat. |
+| Stage | Difficulty | Time | Enemies | What to watch for |
+| --- | --- | --- | ---: | --- |
+| 1 · Training Ground | Very Easy | 6:00 | 2 | Practice escaping your own blasts on a small board. |
+| 2 · First Steps | Easy | 5:00 | 6 | Clear boxes to reach wandering enemies. |
+| 3 · Open Garden | Easy | 5:00 | 6 | Use the wide paths between clusters of boxes to circle around enemies. |
+| 4 · The Maze | Easy+ | 4:30 | 7 | Watch for your first hunter at the far end of the maze. |
+| 5 · Box Works | Normal | 4:00 | 10 | Clear a retreat path before opening a lane to a hunter. |
+| 6 · Ambush Alley | Normal+ | 4:00 | 9 | Change direction to shake off enemies that aim ahead of you. |
+| 7 · The Keep | Hard | 4:00 | 10 | The first boss takes three separate hits. |
+| 8 · Crossroads | Hard | 4:00 | 12 | Open the four sectors one at a time to limit ambushes. |
+| 9 · Ghost Ring | Expert | 4:00 | 13 | A Pontan can cut through the boxes between rings. |
+| 10 · Twin Vaults | Master | 4:00 | 15 | Two bosses guard separate chambers. Leave room to retreat. |
 
-[The campaign file](Bomberman/assets/config/campaign.json) lists maps in play order and replaces the old `Text/files.txt` index. Each entry sets the intro name, difficulty label and enemy speed tier. The final three stages share tier 4. Their layouts and enemy groups change the challenge.
+[The campaign file](Bomberman/assets/config/campaign.json) lists maps in play order and replaces the old `Text/files.txt` index. Each entry sets the intro name, difficulty label, enemy speed tier and timer in seconds. The first four stages use the slowest speed tier. The final three share tier 4 and vary the layout and enemy groups.
 
 ## Saved scores
 
@@ -64,7 +68,7 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.5.2 | Flame tips and overlapping blast animations |
 | v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
 | v2.7 | Seeded simulation, timed escapes, selective route caches, active tiles, queued blasts, incremental minimap and SQLite paging |
-| v2.8 | Six-stage campaign, difficulty labels and twin-boss finale |
+| v2.8 | Ten-stage campaign, stage timers, difficulty labels and twin-boss finale |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 

@@ -71,7 +71,7 @@ void Robot::collideWithClock(Clock& power) const {
     if (!power.isExpired()) {
         m_session.collected = true;
         power.givePower();
-        m_session.remaining = Session::stageTicks;
+        m_session.resetClock();
     }
 }
 

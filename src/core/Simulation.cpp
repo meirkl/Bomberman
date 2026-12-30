@@ -82,7 +82,7 @@ void Simulation::loadLevel() {
     auto level = m_loader.load(m_session);
     if (!level)
         throw std::runtime_error(level.error());
-    m_session.beginStage();
+    m_session.beginStage(stageInfo().seconds);
     m_robot = std::move(level->player);
 
     m_enemies = std::move(level->enemies);

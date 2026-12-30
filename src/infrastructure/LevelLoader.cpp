@@ -4,6 +4,7 @@
 #include "gameplay/Brick.h"
 #include <fstream>
 #include <format>
+#include <limits>
 
 LevelLoader::LevelLoader() {
     const std::string path = "assets/config/campaign.json";
@@ -16,12 +17,15 @@ LevelLoader::LevelLoader() {
     if (!entries.is_array() || entries.empty())
         throw std::runtime_error("Expected stages in " + path);
     for (const auto& entry : entries) {
-        config::fields(entry, {"map", "name", "difficulty", "speedTier"});
+        config::fields(entry, {"map", "name", "difficulty", "speedTier", "seconds"});
         for (auto key : {"map", "name", "difficulty"})
             if (!entry.at(key).is_string() || entry.at(key).get_ref<const std::string&>().empty())
                 throw std::runtime_error(std::string("Invalid ") + key + " in " + path);
+        const int seconds = config::integer(entry.at("seconds"), "seconds", 1);
+        if (seconds > std::numeric_limits<int>::max() / Session::hz)
+            throw std::runtime_error("Stage timer too long in " + path);
         stages.push_back({entry.at("map"), entry.at("name"), entry.at("difficulty"),
-                          size_t(config::integer(entry.at("speedTier"), "speedTier", 1))});
+                          size_t(config::integer(entry.at("speedTier"), "speedTier", 1)), seconds});
     }
 }
 

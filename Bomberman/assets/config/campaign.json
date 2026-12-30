@@ -1,10 +1,14 @@
 {
   "stages": [
-    {"map": "Text/level1.txt", "name": "First Steps", "difficulty": "Easy", "speedTier": 1},
-    {"map": "Text/level2.txt", "name": "Box Works", "difficulty": "Normal", "speedTier": 2},
-    {"map": "Text/level3.txt", "name": "The Keep", "difficulty": "Hard", "speedTier": 3},
-    {"map": "Text/level4.txt", "name": "Crossroads", "difficulty": "Hard", "speedTier": 4},
-    {"map": "Text/level5.txt", "name": "Ghost Ring", "difficulty": "Expert", "speedTier": 4},
-    {"map": "Text/level6.txt", "name": "Twin Vaults", "difficulty": "Master", "speedTier": 4}
+    {"map": "Text/training-ground.txt", "name": "Training Ground", "difficulty": "Very Easy", "speedTier": 1, "seconds": 360},
+    {"map": "Text/level1.txt", "name": "First Steps", "difficulty": "Easy", "speedTier": 1, "seconds": 300},
+    {"map": "Text/open-garden.txt", "name": "Open Garden", "difficulty": "Easy", "speedTier": 1, "seconds": 300},
+    {"map": "Text/the-maze.txt", "name": "The Maze", "difficulty": "Easy+", "speedTier": 1, "seconds": 270},
+    {"map": "Text/level2.txt", "name": "Box Works", "difficulty": "Normal", "speedTier": 2, "seconds": 240},
+    {"map": "Text/ambush-alley.txt", "name": "Ambush Alley", "difficulty": "Normal+", "speedTier": 2, "seconds": 240},
+    {"map": "Text/level3.txt", "name": "The Keep", "difficulty": "Hard", "speedTier": 3, "seconds": 240},
+    {"map": "Text/level4.txt", "name": "Crossroads", "difficulty": "Hard", "speedTier": 4, "seconds": 240},
+    {"map": "Text/level5.txt", "name": "Ghost Ring", "difficulty": "Expert", "speedTier": 4, "seconds": 240},
+    {"map": "Text/level6.txt", "name": "Twin Vaults", "difficulty": "Master", "speedTier": 4, "seconds": 240}
   ]
 }

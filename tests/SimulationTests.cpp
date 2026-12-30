@@ -4,7 +4,7 @@
 #include <iostream>
 
 static void escapePlacedBomb() {
-    Simulation game;
+    Simulation game(2);
     auto& enemy = *game.enemies().front();
     enemy.navigation.behavior = Behavior::Hunt;
     const int start = game.grid().index(game.player().collisionCenter());
@@ -34,7 +34,7 @@ static void escapePlacedBomb() {
 }
 
 static void seededGames() {
-    Simulation a(3, 2015), b(3, 2015), other(3, 71);
+    Simulation a(7, 2015), b(7, 2015), other(7, 71);
     bool diverged = false;
     for (int i = 0; i < 300; ++i) {
         const Input input{STAND, i % 130 == 0};
@@ -78,12 +78,12 @@ static void checkBoard(const Simulation& game) {
 }
 
 static void newStageOpenings() {
-    for (size_t stage : {4, 5, 6}) {
+    for (size_t stage : {1, 3, 4, 6, 8, 9, 10}) {
         for (unsigned seed = 0; seed < 10; ++seed) {
             Simulation game(stage, seed);
             // Drop a bomb immediately and run down the starting lane.
             for (int tick = 0; tick < 120; ++tick) {
-                auto direction = stage == 4 ? UP : RIGHT;
+                auto direction = stage == 8 ? UP : RIGHT;
                 assert(game.step({tick < 31 ? direction : STAND, tick == 0}) == Outcome::Playing);
                 assert(!game.player().dying());
             }
@@ -96,15 +96,20 @@ int main() {
     seededGames();
     escapePlacedBomb();
     const LevelLoader campaign;
-    assert(campaign.count() == 6);
+    constexpr std::array<size_t, 10> counts{2, 6, 6, 7, 10, 9, 10, 12, 13, 15};
+    constexpr std::array limits{360, 300, 300, 270, 240, 240, 240, 240, 240, 240};
+    assert(campaign.count() == counts.size());
     for (size_t stage = 1; stage <= campaign.count(); ++stage) {
         Simulation game(stage);
         checkBoard(game);
         assert(game.state().stage == stage);
-        assert(game.grid().width() == 35 && game.grid().height() > 0);
-        assert(!game.enemies().empty());
+        assert(game.enemies().size() == counts[stage - 1]);
+        assert(game.state().secondsLeft() == limits[stage - 1]);
+        if (stage <= 3)
+            for (const auto& enemy : game.enemies())
+                assert(enemy->navigation.behavior == Behavior::Wander);
         assert(game.grid().index({-1, 10}) == -1);
-        assert(game.grid().index({2100, 0}) == -1);
+        assert(game.grid().index({game.grid().width() * Grid::side, 0}) == -1);
         int cell = game.grid().index(game.player().collisionCenter());
         game.step({STAND, true});
         assert(game.blasts().cells.at(cell).ticks == 89);
@@ -133,11 +138,17 @@ int main() {
             result = game.step();
         assert(result == Outcome::Restarted && game.state().lives == 2);
         assert(game.player().protectedNow());
+        assert(game.state().secondsLeft() == limits[stage - 1]);
     }
     Simulation fresh;
     assert(fresh.state().stage == 1 && fresh.state().lives == 3);
     Session s;
     Robot r({0, 0}, s);
+    s.beginStage(360);
+    s.advance();
+    Clock clock({0, 0});
+    collect(r, clock);
+    assert(s.remaining == 360 * Session::hz);
     BombPower p({0, 0});
     collect(r, p);
     collect(r, p);

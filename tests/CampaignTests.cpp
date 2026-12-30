@@ -14,6 +14,7 @@ static Outcome runUntilTransition(Simulation& game, Input input) {
 
 int main() {
     Simulation campaign;
+    assert(campaign.state().secondsLeft() == 360);
     assert(runUntilTransition(campaign, {RIGHT}) == Outcome::Advanced);
     assert(campaign.state().stage == 2 && campaign.state().secondsLeft() == 240);
     assert(runUntilTransition(campaign, {RIGHT}) == Outcome::Won);

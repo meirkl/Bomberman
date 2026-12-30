@@ -12,10 +12,13 @@ struct Session {
     bool paused = false;
     bool collected = false, detonated = false;
     unsigned ticks = 0;
-    int remaining = stageTicks;
+    int timeLimit = stageTicks;
+    int remaining = timeLimit;
 
-    void beginStage() {
-        remaining = stageTicks;
+    void resetClock() { remaining = timeLimit; }
+    void beginStage(int seconds = stageTicks / hz) {
+        timeLimit = seconds * hz;
+        resetClock();
         upgrades.fill(false);
     }
     bool advance() {
