@@ -46,9 +46,8 @@ static void staggeredBlasts() {
     flame.add(VERTICAL_EXPLOSION);
     for (int i = 0; i < 24; ++i) {
         assert(!flame.isExpired() && !flame.bombOrigin());
-        const int x = (i < 12 ? 0 : 160) + 20 * (i / 6);
-        const int y = i < 12 ? 270 : 290;
-        assert(flame.animationFrame() == sf::IntRect(x, y, 20, 20));
+        assert(flame.age() == i);
+        assert(flame.activeSprite() == (i < 12 ? SpriteId::FlameCenter : SpriteId::FlameVertical));
         flame.tick();
     }
     assert(flame.isExpired());

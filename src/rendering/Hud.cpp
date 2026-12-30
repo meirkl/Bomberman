@@ -41,8 +41,9 @@ void dot(sf::RenderTarget& t, P p, float radius, C color) {
     t.draw(shape);
 }
 
-void sprite(sf::RenderTarget& t, sf::IntRect rect, P center, float height) {
-    sf::Sprite img(ResourceManager::getResource().getTexture(SPRITE_SHEET), rect);
+void sprite(const ResourceManager& resources, sf::RenderTarget& t, SpriteId id, P center, float height) {
+    auto img = resources.sprite(id);
+    const auto rect = img.getTextureRect();
     img.setOrigin(rect.width / 2.f, rect.height / 2.f);
     img.setPosition(center);
     img.setScale(height / rect.height, height / rect.height);
@@ -85,11 +86,14 @@ void Hud::minimap(sf::RenderTarget& t, const Simulation& game, const GameLayout&
     dot(t, project(game.player().collisionCenter()), 7, gold);
 }
 
-void Hud::draw(sf::RenderTarget& t, const Simulation& game, const GameLayout& l) {
+void Hud::draw(const ResourceManager& resources, sf::RenderTarget& t, const Simulation& game,
+               const GameLayout& l) {
     canvas(t, l);
     const auto& state = game.state();
     auto text = [&](const sf::String& str, float x, float y, float size, C color = white,
-                    bool center = false) { arcade::label(t, l.scale, str, x, y, size, color, center); };
+                    bool center = false) {
+        arcade::label(resources.uiFont(), t, l.scale, str, x, y, size, color, center);
+    };
     const float x = l.sidebar, a = l.left, w = x - a - 24;
     const float top = 552 - l.viewport.height / l.scale / 2;
     box(t, {a, top, w, 2 * (552 - top)}, C::Transparent, 3, edge);
@@ -100,7 +104,7 @@ void Hud::draw(sf::RenderTarget& t, const Simulation& game, const GameLayout& l)
     text("SCORE", a + 86 + w * .225f, cy - 16, 16, sky, true);
     text(std::format("{:06}", state.score), a + 86 + w * .225f, cy + 13, 30, white, true);
     int seconds = state.secondsLeft();
-    sprite(t, {0, 446, 50, 52}, {a + w * .60f - 55, cy}, 42);
+    sprite(resources, t, SpriteId::Timer, {a + w * .60f - 55, cy}, 42);
     text(std::format("{}:{:02}", seconds / 60, seconds % 60), a + w * .60f - 21, cy, 35,
          seconds <= 30 ? coral : gold);
     for (float frac : {.45f, .75f})
@@ -108,7 +112,7 @@ void Hud::draw(sf::RenderTarget& t, const Simulation& game, const GameLayout& l)
     for (int i = 0; i < 3; ++i) {
         P p(a + w * .875f + (i - 1) * 50, cy);
         if (size_t(i) < state.lives)
-            sprite(t, {50, 446, 45, 50}, p, 45);
+            sprite(resources, t, SpriteId::Life, p, 45);
         else
             dot(t, p, 9, edge);
     }
@@ -133,7 +137,11 @@ void Hud::draw(sf::RenderTarget& t, const Simulation& game, const GameLayout& l)
         bool active = state.upgrades[i];
         float y = 502 + 62 * i;
         panel(t, {x + 18, y - 26, 292, 52}, 7, ink, {13, 22, 45});
-        sprite(t, {48 * i + (active ? 0 : 24), 330, 24, 24}, {x + 48, y}, 36);
+        constexpr SpriteId on[] = {SpriteId::Range, SpriteId::Capacity, SpriteId::Speed,
+                                   SpriteId::PassBoxes};
+        constexpr SpriteId off[] = {SpriteId::RangeOff, SpriteId::CapacityOff, SpriteId::SpeedOff,
+                                    SpriteId::PassBoxesOff};
+        sprite(resources, t, active ? on[i] : off[i], {x + 48, y}, 36);
         text(names[i], x + 82, y, 20, active ? white : sky);
         box(t, {x + 282, y - 5, 10, 10}, active ? gold : edge);
     }
@@ -157,11 +165,12 @@ void Hud::draw(sf::RenderTarget& t, const Simulation& game, const GameLayout& l)
     }
 }
 
-void Hud::title(sf::RenderWindow& t, const GameLayout& l, const std::string& message) {
+void Hud::title(const ResourceManager& resources, sf::RenderWindow& t, const GameLayout& l,
+                const std::string& message) {
     t.clear({6, 12, 28});
     canvas(t, l);
     card(t, {l.width / 2 - 320, 415, 640, 170});
-    arcade::label(t, l.scale, message, l.width / 2, 500, 64, gold, true);
+    arcade::label(resources.uiFont(), t, l.scale, message, l.width / 2, 500, 64, gold, true);
     t.display();
     sf::sleep(sf::seconds(2.f));
 }

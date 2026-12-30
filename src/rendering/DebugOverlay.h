@@ -1,4 +1,5 @@
 #pragma once
+#include <SFML/Graphics/Font.hpp>
 #include "core/Simulation.h"
 #include <SFML/Graphics/RenderWindow.hpp>
-void drawDebug(sf::RenderWindow&, const Simulation&, float fps);
+void drawDebug(const sf::Font& font, sf::RenderWindow&, const Simulation&, float fps);

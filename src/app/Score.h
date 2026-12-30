@@ -1,5 +1,7 @@
 #pragma once
+class ResourceManager;
 #include <SFML/Graphics/RenderWindow.hpp>
 
 struct Session;
-void enterScore(sf::RenderWindow& window, const Session& session, bool won);
+void enterScore(const ResourceManager& resources, sf::RenderWindow& window, const Session& session,
+                bool won);

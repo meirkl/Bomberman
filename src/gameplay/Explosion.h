@@ -13,7 +13,8 @@ class Explosion final : public StaticObject {
     bool bombOrigin() const { return m_origin; }
     Explosion(ExplosionID shape, sf::Vector2f position, bool origin = false);
     void add(ExplosionID shape, bool origin = false);
-    sf::IntRect animationFrame() const;
+    SpriteId activeSprite() const;
+    unsigned age() const { return duration - m_ticks; }
     bool isExpired() const override { return m_ticks <= 0; }
     void tick();
     int remaining() const { return m_ticks; }

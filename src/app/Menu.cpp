@@ -12,14 +12,8 @@ sf::VideoMode initialSize() {
 
 Menu::Menu()
     : window(initialSize(), "Bomberman", sf::Style::Default),
-      layout(window.getSize().x, window.getSize().y),
-      background(ResourceManager::getResource().getTexture("menu_background")) {
+      layout(window.getSize().x, window.getSize().y), resources("assets") {
     window.setVerticalSyncEnabled(true);
-}
-
-Menu& Menu::getInstance() {
-    static Menu menu;
-    return menu;
 }
 
 void Menu::show() {
@@ -29,10 +23,11 @@ void Menu::show() {
     float height = 1000 * layout.scale / window.getSize().y;
     view.setViewport({0, (1 - height) / 2, 1, height});
     window.setView(view);
-    arcade::artwork(window, background, layout);
+    arcade::artwork(window, resources.texture(TextureId::Menu), layout);
     for (int i = 0; i < 4; i++)
-        arcade::button(window, layout, arcade::Action(i), layout.row(i), focus[i], pressed == i);
-    arcade::legend(window, layout);
+        arcade::button(resources.uiFont(), window, layout, arcade::Action(i), layout.row(i), focus[i],
+                       pressed == i);
+    arcade::legend(resources.uiFont(), window, layout);
     window.display();
 }
 
@@ -107,21 +102,20 @@ void Menu::activate() {
 }
 
 void Menu::performAction(int index) {
-    auto& resources = ResourceManager::getResource();
-    resources.playSound("click");
+    resources.playSound(SoundId::Click);
     switch (index) {
     case arcade::Play:
-        GameBoard(window).run();
+        GameBoard(window, resources).run();
         break;
     case arcade::Scores:
-        HighScore(window).run();
+        HighScore(window, resources).run();
         break;
     case arcade::Help:
-        Instructions(window).run();
+        Instructions(window, resources).run();
         break;
     case arcade::Quit:
         window.close();
         return;
     }
-    resources.stopSound("music");
+    resources.stopSound(SoundId::Music);
 }

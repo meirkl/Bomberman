@@ -48,11 +48,11 @@ int main() {
     Enemies flanker(*catalog.find('A'), {}, 3, 1);
     assert(flanker.navigation.behavior == Behavior::Flank);
     assert(flanker.speed() == 120);
-    std::istringstream custom("T Example evade 70 5 800 2 150 standard");
+    std::istringstream custom("T Example evade 70 5 800 2 standard MinvoRight MinvoLeft MinvoHit");
     EnemyCatalog other(custom);
     Enemies sample(*other.find('T'), {}, 2);
     assert(sample.navigation.behavior == Behavior::Evade && sample.speed() == 75);
-    std::istringstream bad("T Example unknown 70 5 800 2 150 standard");
+    std::istringstream bad("T Example unknown 70 5 800 2 standard MinvoRight MinvoLeft MinvoHit");
     try {
         EnemyCatalog invalid(bad);
         assert(false);

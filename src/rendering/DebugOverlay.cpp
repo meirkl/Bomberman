@@ -1,7 +1,7 @@
 #include "rendering/DebugOverlay.h"
 #include "infrastructure/ResourceManager.h"
 #include <SFML/Graphics.hpp>
-void drawDebug(sf::RenderWindow& m_window, const Simulation& game, float m_fps) {
+void drawDebug(const sf::Font& font, sf::RenderWindow& m_window, const Simulation& game, float m_fps) {
     auto previous = m_window.getView();
     auto center = [&](int i) {
         auto r = game.grid().at(i).getRect();
@@ -72,7 +72,7 @@ void drawDebug(sf::RenderWindow& m_window, const Simulation& game, float m_fps) 
                         std::to_string(game.enemies().size()) + " enemies    " + std::to_string(bombs) +
                         " bombs    " + std::to_string(visited) + " reachable";
     sf::Text text(stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast",
-                  ResourceManager::getResource().getSideBarFont(), 20);
+                  font, 20);
     auto area = m_window.getViewport(previous);
     float scale =
         std::min(area.height / 920.f, (area.width - 24.f) / (text.getLocalBounds().width + 38.f));

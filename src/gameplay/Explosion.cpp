@@ -1,13 +1,13 @@
 #include "gameplay/Explosion.h"
 
-static sf::IntRect frame(ExplosionID shape) {
-    constexpr int offsets[][2] = {{0, 270},  {0, 290},   {0, 310},  {80, 290},
-                                  {80, 270}, {160, 290}, {160, 270}};
-    return {offsets[shape][0], offsets[shape][1], 20, 20};
+static SpriteId flameSprite(ExplosionID shape) {
+    constexpr SpriteId flames[] = {
+        SpriteId::FlameCenter, SpriteId::FlameUp,       SpriteId::FlameDown,      SpriteId::FlameRight,
+        SpriteId::FlameLeft,   SpriteId::FlameVertical, SpriteId::FlameHorizontal};
+    return flames[shape];
 }
 
-Explosion::Explosion(ExplosionID id, sf::Vector2f p, bool origin) : StaticObject(frame(id), p) {
-    setScale(3.f);
+Explosion::Explosion(ExplosionID id, sf::Vector2f p, bool origin) : StaticObject(flameSprite(id), p) {
     add(id, origin);
 }
 
@@ -23,7 +23,7 @@ void Explosion::tick() {
             --ticks;
 }
 
-sf::IntRect Explosion::animationFrame() const {
+SpriteId Explosion::activeSprite() const {
     auto shape = CENTER_EXPLOSION;
     bool first = true;
     for (size_t i = 0; i < lifetimes.size(); ++i) {
@@ -33,7 +33,5 @@ sf::IntRect Explosion::animationFrame() const {
         shape = first ? segment : joinFlames(shape, segment);
         first = false;
     }
-    auto rect = frame(shape);
-    rect.left += rect.width * ((duration - m_ticks) / (duration / 4));
-    return rect;
+    return flameSprite(shape);
 }

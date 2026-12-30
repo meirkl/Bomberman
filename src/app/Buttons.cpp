@@ -117,14 +117,13 @@ void artwork(sf::RenderTarget& t, const sf::Texture& art, const MenuLayout& l) {
     shade(t, {right - 100, 0, 100, 1000}, clear, navy);
 }
 
-void label(sf::RenderTarget& t, const MenuLayout& l, const sf::String& s, float x, float y, float height,
-           C color, bool centered) {
-    label(t, l.scale, s, x, y, height, color, centered);
+void label(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, const sf::String& s, float x,
+           float y, float height, C color, bool centered) {
+    label(font, t, l.scale, s, x, y, height, color, centered);
 }
-void label(sf::RenderTarget& t, float scale, const sf::String& s, float x, float y, float height,
-           C color, bool centered) {
-    sf::Text text(s, ResourceManager::getResource().getSideBarFont(),
-                  std::max(1, int(std::round(height * scale))));
+void label(const sf::Font& font, sf::RenderTarget& t, float scale, const sf::String& s, float x, float y,
+           float height, C color, bool centered) {
+    sf::Text text(s, font, std::max(1, int(std::round(height * scale))));
     text.setScale(1 / scale, 1 / scale);
     text.setLetterSpacing(1.08f);
     text.setFillColor(color);
@@ -134,8 +133,8 @@ void label(sf::RenderTarget& t, float scale, const sf::String& s, float x, float
     t.draw(text);
 }
 
-void button(sf::RenderTarget& t, const MenuLayout& l, Action id, sf::FloatRect r, float focus,
-            bool pressed) {
+void button(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, Action id, sf::FloatRect r,
+            float focus, bool pressed) {
     static constexpr const char* titles[] = {"PLAY", "HIGH SCORE", "INSTRUCTIONS", "EXIT", "BACK"};
     r.top += pressed ? 4.f : 0.f;
     float cy = r.top + r.height / 2;
@@ -148,7 +147,7 @@ void button(sf::RenderTarget& t, const MenuLayout& l, Action id, sf::FloatRect r
           blend(C(28, 43, 76), C(255, 228, 100), focus), blend(C(15, 25, 51), C(255, 169, 29), focus));
     icon(t, id, {r.left + 47, cy}, blend(sky, ink, focus));
     shade(t, {r.left + 83, cy - 15, 2, 30}, C(25, 37, 69, 70), C(143, 161, 190, 120));
-    label(t, l, titles[id], r.left + 108, cy, 29, fg);
+    label(font, t, l, titles[id], r.left + 108, cy, 29, fg);
     if (focus > 0 && id != Back) {
         float x = r.left + r.width - 48 + focus * 9;
         sf::Vertex arrow[] = {{{x - 7, cy - 11}, fg}, {{x, cy - 11}, fg},     {{x + 3, cy}, fg},
@@ -157,17 +156,17 @@ void button(sf::RenderTarget& t, const MenuLayout& l, Action id, sf::FloatRect r
     }
 }
 
-void legend(sf::RenderTarget& t, const MenuLayout& l) {
+void legend(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l) {
     float x = l.column - 195;
     auto key = [&](float offset, float w, auto s) {
         panel(t, {x + offset, 829, w, 32}, 5, C(85, 105, 139), C(62, 79, 109));
         panel(t, {x + offset + 1, 830, w - 2, 30}, 4, C(18, 31, 54), C(18, 31, 54));
-        label(t, l, s, x + offset + w / 2, 845, 16, white, true);
+        label(font, t, l, s, x + offset + w / 2, 845, 16, white, true);
     };
     key(0, 34, "W");
     key(40, 34, "S");
-    label(t, l, "Navigate", x + 86, 845, 18, sky);
+    label(font, t, l, "Navigate", x + 86, 845, 18, sky);
     key(212, 79, "ENTER");
-    label(t, l, "Select", x + 305, 845, 18, sky);
+    label(font, t, l, "Select", x + 305, 845, 18, sky);
 }
 } // namespace arcade

@@ -3,7 +3,7 @@
 #include "gameplay/StaticObject.h"
 class Brick : public StaticObject {
   public:
-    explicit Brick(const sf::IntRect& rectangle, const sf::Vector2f& position);
+    explicit Brick(SpriteId id, const sf::Vector2f& position);
     virtual ~Brick() = default;
 };
 class HardBrick : public Brick {

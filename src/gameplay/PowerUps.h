@@ -3,7 +3,7 @@
 class PowerUps : public StaticObject {
 
   public:
-    PowerUps(const sf::IntRect& rectangle, const sf::Vector2f& position);
+    PowerUps(SpriteId id, const sf::Vector2f& position);
     virtual ~PowerUps() = default;
 
     virtual void givePower();

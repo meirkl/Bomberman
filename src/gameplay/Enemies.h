@@ -7,7 +7,11 @@
 class Enemies final : public DynamicObject {
   public:
     Enemies(const EnemyDefinition& def, sf::Vector2f position, size_t stage, int ordinal = 0);
-    AnimationSet animation() const { return m_animation; }
+    SpriteId activeSprite() const {
+        if (dying() || injured())
+            return m_art.hit;
+        return m_direction == LEFT || m_direction == DOWN ? m_art.left : m_art.right;
+    }
     int health() const { return m_health; }
     virtual ~Enemies() = default;
 
@@ -28,7 +32,7 @@ class Enemies final : public DynamicObject {
     void explode() override;
 
   private:
-    AnimationSet m_animation;
+    EnemyArt m_art;
     int m_health;
     // Member data
     Direction m_direction;

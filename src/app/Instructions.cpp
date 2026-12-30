@@ -8,24 +8,24 @@ using arcade::panel;
 const C white(245, 249, 255), gold(255, 207, 61), sky(179, 203, 239), ink(8, 16, 35), edge(64, 89, 135);
 
 struct Entry {
-    sf::IntRect frame;
+    SpriteId frame;
     const char* name;
     const char* effect;
 };
 
 const Entry pickups[] = {
-    {{0, 330, 24, 24}, "Blast range", "Flames reach one tile farther."},
-    {{48, 330, 24, 24}, "Extra bomb", "Place one more bomb at a time."},
-    {{96, 330, 24, 24}, "Speed", "Move faster through the maze."},
-    {{144, 330, 24, 24}, "Brick pass", "Walk through breakable boxes."},
-    {{192, 330, 24, 24}, "Heart", "Recover a life, up to three."},
-    {{168, 354, 24, 24}, "Ice cream", "Reset the clock to four minutes."},
+    {SpriteId::Range, "Blast range", "Flames reach one tile farther."},
+    {SpriteId::Capacity, "Extra bomb", "Place one more bomb at a time."},
+    {SpriteId::Speed, "Speed", "Move faster through the maze."},
+    {SpriteId::PassBoxes, "Brick pass", "Walk through breakable boxes."},
+    {SpriteId::Heart, "Heart", "Recover a life, up to three."},
+    {SpriteId::Clock, "Ice cream", "Reset the clock to four minutes."},
 };
 const Entry arena[] = {
-    {{24, 378, 24, 24}, "Solid walls", "Hide behind them to block flames."},
-    {{24, 354, 24, 24}, "Boxes", "Blow them up to open new paths."},
-    {{40, 402, 20, 20}, "Exit", "Walk through to finish the stage."},
-    {{0, 446, 50, 52}, "Timer", "More enemies arrive when time runs out."},
+    {SpriteId::Wall, "Solid walls", "Hide behind them to block flames."},
+    {SpriteId::Box, "Boxes", "Blow them up to open new paths."},
+    {SpriteId::ExitIcon, "Exit", "Walk through to finish the stage."},
+    {SpriteId::Timer, "Timer", "More enemies arrive when time runs out."},
 };
 
 void card(sf::RenderTarget& t, float x, float y, float width, float height) {
@@ -33,18 +33,18 @@ void card(sf::RenderTarget& t, float x, float y, float width, float height) {
     panel(t, {x + 2, y + 2, width - 4, height - 4}, 17, {26, 42, 77}, {13, 23, 49});
 }
 
-void guide(sf::RenderTarget& t, sf::Vector2f size) {
+void guide(const ResourceManager& resources, sf::RenderTarget& t, sf::Vector2f size) {
     const float scale = MenuLayout(size.x, size.y).scale;
     auto canvas = size / scale;
     t.setView(sf::View(sf::Vector2f(800, 500), canvas));
     panel(t, {800 - canvas.x / 2, 500 - canvas.y / 2, canvas.x, canvas.y}, 0, {12, 25, 51}, {5, 10, 23});
     auto text = [&](const char* value, float x, float y, float height, C color = white,
                     bool center = false) {
-        arcade::label(t, scale, value, x, y, height, color, center);
+        arcade::label(resources.uiFont(), t, scale, value, x, y, height, color, center);
     };
-    sf::Sprite sprite(ResourceManager::getResource().getTexture(SPRITE_SHEET));
-    auto icon = [&](sf::IntRect frame, float x, float y, float height) {
-        sprite.setTextureRect(frame);
+    auto icon = [&](SpriteId id, float x, float y, float height) {
+        auto sprite = resources.sprite(id);
+        const auto frame = sprite.getTextureRect();
         sprite.setScale(height / frame.height, height / frame.height);
         sprite.setOrigin(frame.width / 2.f, frame.height / 2.f);
         sprite.setPosition(x, y);
@@ -83,12 +83,12 @@ void guide(sf::RenderTarget& t, sf::Vector2f size) {
     };
     // A one-tile blast reaches in four directions, leaving the diagonal safe.
     panel(t, {82, 429, 670, 164}, 12, ink, {11, 21, 44});
-    icon({0, 64, 20, 20}, 165, 511, 48);
-    icon({0, 290, 20, 20}, 165, 467, 44);
-    icon({0, 310, 20, 20}, 165, 555, 44);
-    icon({80, 270, 20, 20}, 121, 511, 44);
-    icon({80, 290, 20, 20}, 209, 511, 44);
-    icon({80, 0, 20, 30}, 211, 464, 54);
+    icon(SpriteId::Bomb, 165, 511, 48);
+    icon(SpriteId::FlameUp, 165, 467, 44);
+    icon(SpriteId::FlameDown, 165, 555, 44);
+    icon(SpriteId::FlameLeft, 121, 511, 44);
+    icon(SpriteId::FlameRight, 209, 511, 44);
+    icon(SpriteId::Idle, 211, 464, 54);
     text("Turn a corner", 264, 467, 28, gold);
     text("Bombs explode in a cross after", 264, 511, 23, white);
     text("three seconds. A nearby blast", 264, 542, 23, white);
@@ -108,5 +108,5 @@ void guide(sf::RenderTarget& t, sf::Vector2f size) {
 } // namespace
 
 void Instructions::run() {
-    showUntilBack([&](sf::Vector2f size) { guide(m_window, size); });
+    showUntilBack([&](sf::Vector2f size) { guide(resources, m_window, size); });
 }

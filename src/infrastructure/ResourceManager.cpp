@@ -1,75 +1,53 @@
 #include "infrastructure/ResourceManager.h"
+#include <stdexcept>
 
-ResourceManager::ResourceManager() try {
-    if (!m_textures["sprite_sheet"].loadFromFile("Media/sprite_sheet.png") ||
-        !m_textures["menu_background"].loadFromFile("Media/menu_backgruond.png") ||
-        !m_textures["master"].loadFromFile("Media/master.png"))
-        throw std::exception();
-
-    m_textures["menu_background"].setSmooth(true);
-    if (!m_sounds["click"].openFromFile("Music/click.ogg") ||
-        !m_sounds["explosion"].openFromFile("Music/explosion.ogg") ||
-        !m_sounds["music"].openFromFile("Music/music.ogg") ||
-        !m_sounds["coin"].openFromFile("Music/coin.ogg"))
-        throw std::exception();
-
-    m_sounds["explosion"].setVolume(20.f);
-    m_sounds["music"].setLoop(true);
-    m_sounds["music"].setVolume(5.f);
-    m_sounds["coin"].setVolume(30.f);
-
-    if (!m_gameFont.loadFromFile("Fonts/hangthedj.ttf") ||
-        !m_scoreFont.loadFromFile("Fonts/highscore.ttf") ||
-        !m_sideBarFont.loadFromFile("Fonts/Rubik-Bold.ttf"))
-        throw std::exception();
-} catch (...) {
-    throw;
+Atlas::Sizes ResourceManager::loadTextures(const std::filesystem::path& root) {
+    Atlas::Sizes sizes{};
+    auto load = [&](TextureId id, const char* name) {
+        const auto path = root / "textures" / name;
+        const auto i = static_cast<size_t>(id);
+        if (!textures[i].loadFromFile(path.string()))
+            throw std::runtime_error("Cannot load texture " + path.string());
+        textures[i].setSmooth(id == TextureId::Menu);
+        sizes[i] = textures[i].getSize();
+    };
+    load(TextureId::World, "sprite_sheet.png");
+    load(TextureId::Boss, "master.png");
+    load(TextureId::Menu, "menu_background.png");
+    return sizes;
 }
 
-ResourceManager& ResourceManager::getResource() {
-    static ResourceManager resource;
-    return resource;
+ResourceManager::ResourceManager(const std::filesystem::path& root) : atlas(root, loadTextures(root)) {
+    const auto typeface = root / "fonts/Rubik-Bold.ttf";
+    if (!font.loadFromFile(typeface.string()))
+        throw std::runtime_error("Cannot load font " + typeface.string());
+    auto load = [&](SoundId id, const char* name, float volume) {
+        const auto path = root / "audio" / name;
+        auto& sound = sounds.at(static_cast<size_t>(id));
+        if (!sound.openFromFile(path.string()))
+            throw std::runtime_error("Cannot open audio " + path.string());
+        sound.setVolume(volume);
+        sound.setLoop(id == SoundId::Music);
+    };
+    load(SoundId::Click, "sfx/click.ogg", 100);
+    load(SoundId::Explosion, "sfx/explosion.ogg", 20);
+    load(SoundId::Music, "music/music.ogg", 5);
+    load(SoundId::Coin, "sfx/coin.ogg", 30);
 }
 
-const sf::Texture& ResourceManager::getTexture(const std::string& name) const {
-    auto texture = m_textures.find(name);
-    if (texture == m_textures.cend())
-        throw std::runtime_error("No such texture: " + name);
-    return texture->second;
+sf::Sprite ResourceManager::sprite(SpriteId id, unsigned tick) const {
+    const auto frame = atlas.frame(id, tick);
+    return sf::Sprite(texture(frame.texture), frame.rect);
 }
 
-const sf::Font& ResourceManager::getGameFont() const {
-    return m_gameFont;
+void ResourceManager::playSound(SoundId id) {
+    auto& sound = sounds.at(static_cast<size_t>(id));
+    if (sound.getStatus() != sf::Music::Playing)
+        sound.play();
 }
-
-const sf::Font& ResourceManager::getScoreFont() const {
-    return m_scoreFont;
+void ResourceManager::stopSound(SoundId id) {
+    sounds.at(static_cast<size_t>(id)).stop();
 }
-
-const sf::Font& ResourceManager::getSideBarFont() const {
-    return m_sideBarFont;
-}
-
-void ResourceManager::playSound(const std::string& name) {
-    auto sound = m_sounds.find(name);
-    if (sound != m_sounds.cend())
-        if (sound->second.getStatus() == sf::Music::Status::Paused ||
-            sound->second.getStatus() == sf::Music::Status::Stopped)
-            sound->second.play();
-}
-
-void ResourceManager::stopSound(const std::string& name) {
-    auto sound = m_sounds.find(name);
-    if (sound != m_sounds.cend()) {
-        if (sound->second.getStatus() == sf::Music::Status::Playing)
-            sound->second.stop();
-    }
-}
-
-void ResourceManager::pauseSound(const std::string& name) {
-    auto sound = m_sounds.find(name);
-    if (sound != m_sounds.cend()) {
-        if (sound->second.getStatus() == sf::Music::Status::Playing)
-            sound->second.pause();
-    }
+void ResourceManager::pauseSound(SoundId id) {
+    sounds.at(static_cast<size_t>(id)).pause();
 }

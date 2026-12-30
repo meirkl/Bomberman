@@ -1,5 +1,6 @@
 #pragma once
 #include "app/Buttons.h"
+#include "infrastructure/ResourceManager.h"
 #include <functional>
 
 #include <SFML/Graphics/Sprite.hpp>
@@ -14,7 +15,7 @@ class Executable {
     /// Sets the window
     ///
     ////////////////////////////////////////////////////////////
-    explicit Executable(sf::RenderWindow& window);
+    explicit Executable(sf::RenderWindow& window, ResourceManager& assets);
 
     ////////////////////////////////////////////////////////////
     /// \brief Destructor
@@ -32,6 +33,7 @@ class Executable {
                        const std::function<bool(const sf::Event&)>& handle = {});
 
   protected:
+    ResourceManager& resources;
     sf::RenderWindow& m_window; ///< Display window
     sf::FloatRect backBounds() const;
     void drawBack();
