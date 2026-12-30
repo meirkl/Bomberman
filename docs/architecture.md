@@ -1,4 +1,4 @@
-# Bomberman v2.6
+# Bomberman v2.7
 
 [Architecture](#architecture) · [Classes](#classes) · [Game loop](#game-loop) · [Enemy movement](#enemy-movement) · [Score saving](#score-saving)
 
@@ -58,7 +58,8 @@ classDiagram
     HighScore ..> ScoreRepository : reads
     class ScoreRepository {
         +save(ScoreRow)
-        +ranked() vector~ScoreRow~
+        +count() size_t
+        +ranked(limit, offset) vector~ScoreRow~
     }
     ScoreRepository ..> ScoreRow
     ScoreRow *-- "0..1" RunStats
@@ -151,7 +152,7 @@ sequenceDiagram
             else Normal tick
                 S->>S: Handle timer, exit, bomb input and movement
                 S->>S: Forecast blasts, update routes and move enemies
-                S->>S: Award points, remove dead enemies and update tiles
+                S->>S: Award points, remove dead enemies and update active tiles
                 S-->>B: Playing
             end
             opt Nonterminal outcome
@@ -162,9 +163,11 @@ sequenceDiagram
     end
 ```
 
+The grid tracks bombs, flames and pickups in board order. The blast forecast uses a priority queue ordered by tick and tile. Earlier chain reactions supersede later fuse events. The HUD patches changed minimap tiles, rebuilding on level load, layout changes or skipped ticks. The simulation owns its seeded random generator and seeds a separate movement stream for each enemy.
+
 ## Enemy movement
 
-[Navigation](../src/ai/SmartEnemy.cpp) caches reverse breadth-first searches. A cell becomes urgent when a blast is due within 45 ticks. The escape search starts at every safe floor cell so one search can guide multiple enemies to safety.
+[Navigation](../src/ai/SmartEnemy.cpp) caches reverse breadth-first searches. A change in heading can change the ambush and flank targets. Pursuit and escape routes stay cached when their destinations and passability are unchanged. Tactical enemies use a timed search to check whether they can clear each threatened tile before detonation. A shared multi-source search supplies a fallback if no timed route works.
 
 ```mermaid
 sequenceDiagram
@@ -178,8 +181,8 @@ sequenceDiagram
     S->>S: Apply explosions due now
     S->>N: update(map, player cell, direction)
     opt Player cell, heading, terrain or urgency changed
-        N->>R: Build chase, ghost, ambush and flank routes
-        N->>R: Build escape routes from safe cells
+        N->>R: Refresh affected pursuit routes
+        N->>R: Refresh escape routes if passability changed
     end
     loop Each enemy
         S->>E: tick()
@@ -188,7 +191,7 @@ sequenceDiagram
         else Tactical movement
             S->>A: nextStep(routes, map, position, speed)
             opt Centered and needs a new target
-                A->>A: Choose escape, behavior route or fallback
+                A->>A: Check blast deadlines or use behavior route
             end
             A-->>S: Movement toward target on one axis
             S->>E: steer(delta)
@@ -234,9 +237,9 @@ sequenceDiagram
             R-->>E: Success or error
             E-->>P: Return to menu or offer retry
         else View
-            H->>R: ranked()
+            H->>R: count() and ranked(limit, offset)
             R->>D: Order by points descending, then id ascending
-            D-->>R: Ordered records
+            D-->>R: Requested page
             R-->>H: Ranked rows
             H-->>P: Display six scores per page
         end
