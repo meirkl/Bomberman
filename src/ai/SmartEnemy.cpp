@@ -119,5 +119,5 @@ int SmartEnemy::choose(const Navigation& nav, const BlastMap& map, int i) const 
         return *std::max_element(options.begin(), options.end(), [&](int a, int b) {
             return nav.chase.distance[a] < nav.chase.distance[b];
         });
-    return options[randomInt(0, int(options.size()) - 1)];
+    return options[randomInt(random, 0, int(options.size()) - 1)];
 }

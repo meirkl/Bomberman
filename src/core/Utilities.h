@@ -37,21 +37,12 @@ constexpr ExplosionID joinFlames(ExplosionID a, ExplosionID b) {
 
 enum Direction { INIT, UP, DOWN, RIGHT, LEFT, STAND };
 
-/// \brief generates a random number in given range
-/// \param min The smallest number
-/// \param max The biggest number
-/// \param exclusions The numbers that we don't want
-/// \return a random number
-/// \rd Will be used to obtain a seed for the random number engine
-/// \gen Standard mersenne_twister_engine seeded with rd()
-inline int randomInt(int min = INT32_MIN, int max = INT32_MAX,
-                     const std::vector<int>&& exclusions = {}) {
-    static thread_local std::mt19937 gen(std::random_device{}());
+// Each simulation and its actors own their random streams.
+inline int randomInt(auto& engine, int min, int max, int excluded = -1) {
     std::uniform_int_distribution<int> dis(min, max);
-    int val;
+    int value;
     do {
-        val = dis(gen);
-    } while (std::find(exclusions.cbegin(), exclusions.cend(), val) != exclusions.cend());
-
-    return val;
+        value = dis(engine);
+    } while (value == excluded);
+    return value;
 }

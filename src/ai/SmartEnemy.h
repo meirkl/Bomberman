@@ -4,6 +4,7 @@
 enum class Behavior { Wander, Hunt, Ambush, Evade, Flank, Ghost };
 
 struct SmartEnemy {
+    mutable std::minstd_rand random;
     Behavior behavior = Behavior::Wander;
     int destination = -1;
     int previous = -1;

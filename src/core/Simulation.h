@@ -9,6 +9,8 @@ struct Input {
 enum class Outcome { Playing, Restarted, Advanced, Lost, Won };
 
 class Simulation {
+    uint32_t initialSeed;
+    std::mt19937 random;
     Outcome terminal = Outcome::Playing;
     Session m_session;
     LevelLoader m_loader;
@@ -27,7 +29,8 @@ class Simulation {
     void floodWithEnemies();
 
   public:
-    explicit Simulation(size_t stage = 1);
+    explicit Simulation(size_t stage = 1, uint32_t seed = std::random_device{}());
+    uint32_t seed() const { return initialSeed; }
     Simulation(const Simulation&) = delete;
     Simulation& operator=(const Simulation&) = delete;
     Outcome step(Input input = {});

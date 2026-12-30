@@ -24,7 +24,26 @@ static void escapePlacedBomb() {
     assert(!enemy.dying());
 }
 
+static void seededGames() {
+    Simulation a(3, 2015), b(3, 2015), other(3, 71);
+    bool diverged = false;
+    for (int i = 0; i < 300; ++i) {
+        const Input input{STAND, i % 130 == 0};
+        auto outcome = a.step(input);
+        other.step(input);
+        assert(outcome == b.step(input));
+        assert(a.state().score == b.state().score && a.state().lives == b.state().lives);
+        assert(a.enemies().size() == b.enemies().size());
+        for (size_t j = 0; j < a.enemies().size(); ++j)
+            assert(a.enemies()[j]->getPosition() == b.enemies()[j]->getPosition());
+        if (!a.enemies().empty() && !other.enemies().empty())
+            diverged |= a.enemies().front()->getPosition() != other.enemies().front()->getPosition();
+    }
+    assert(diverged);
+}
+
 int main() {
+    seededGames();
     escapePlacedBomb();
     for (size_t stage : {1, 2, 3}) {
         Simulation game(stage);

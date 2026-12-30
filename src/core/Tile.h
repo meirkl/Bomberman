@@ -11,7 +11,7 @@ struct Tile {
     void setObject(std::unique_ptr<StaticObject>&& object);
     StaticObject* getObject() const;
     sf::FloatRect getRect() const;
-    void update();
+    void update(std::mt19937& random);
     static bool isPrime(unsigned val);
     sf::FloatRect m_rect;
     std::unique_ptr<StaticObject> m_staticObject;

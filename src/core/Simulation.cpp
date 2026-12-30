@@ -1,7 +1,7 @@
 #include "core/Simulation.h"
 #include "gameplay/Collision.h"
 
-Simulation::Simulation(size_t stage) {
+Simulation::Simulation(size_t stage, uint32_t seed) : initialSeed(seed), random(seed) {
     m_session.stage = stage;
     loadLevel();
 }
@@ -42,7 +42,7 @@ Outcome Simulation::step(Input input) {
         return true;
     });
     for (auto& tile : m_tiles)
-        tile.update();
+        tile.update(random);
     return Outcome::Playing;
 }
 
@@ -53,22 +53,23 @@ void Simulation::createExit() {
             options.push_back(&tile);
     if (options.empty())
         return;
-    auto tile = options[randomInt(0, int(options.size()) - 1)];
+    auto tile = options[randomInt(random, 0, int(options.size()) - 1)];
     tile->setObject(std::make_unique<Door>(tile->getPosition()));
     m_door = true;
 }
 
 void Simulation::floodWithEnemies() {
     m_flood = true;
-    int count = randomInt(10, 20);
+    int count = randomInt(random, 10, 20);
     std::vector<sf::Vector2f> options;
     for (auto& tile : m_tiles)
         if (tile.isEmpty())
             options.push_back(tile.getPosition());
     while (count-- && !options.empty()) {
-        auto i = randomInt(0, int(options.size()) - 1);
+        auto i = randomInt(random, 0, int(options.size()) - 1);
         m_enemies.push_back(
             std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], m_session.stage));
+        m_enemies.back()->navigation.random.seed(random());
         options[i] = options.back();
         options.pop_back();
     }
@@ -82,6 +83,8 @@ void Simulation::loadLevel() {
     m_robot = std::move(level->player);
 
     m_enemies = std::move(level->enemies);
+    for (auto& enemy : m_enemies)
+        enemy->navigation.random.seed(random());
 
     m_tiles = std::move(level->tiles);
 
