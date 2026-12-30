@@ -123,9 +123,22 @@ void ScoreRepository::save(const ScoreRow& row) {
     next(stmt.get());
 }
 
-std::vector<ScoreRow> ScoreRepository::ranked() const {
-    auto stmt =
-        prepare(db.get(), "SELECT date,name,points,stage,ticks,won FROM scores ORDER BY points DESC,id");
+size_t ScoreRepository::count() const {
+    auto stmt = prepare(db.get(), "SELECT count(*) FROM scores");
+    if (!next(stmt.get()))
+        throw std::runtime_error("Cannot count scores");
+    return static_cast<size_t>(sqlite3_column_int64(stmt.get(), 0));
+}
+
+std::vector<ScoreRow> ScoreRepository::ranked(size_t limit, size_t offset) const {
+    if (limit > std::numeric_limits<sqlite3_int64>::max() ||
+        offset > std::numeric_limits<sqlite3_int64>::max())
+        throw std::overflow_error("Score page exceeds SQLite integer range");
+    auto stmt = prepare(
+        db.get(),
+        "SELECT date,name,points,stage,ticks,won FROM scores ORDER BY points DESC,id LIMIT ? OFFSET ?");
+    check(db.get(), sqlite3_bind_int64(stmt.get(), 1, limit));
+    check(db.get(), sqlite3_bind_int64(stmt.get(), 2, offset));
     std::vector<ScoreRow> rows;
     auto text = [&](int col) {
         auto value = sqlite3_column_text(stmt.get(), col);
