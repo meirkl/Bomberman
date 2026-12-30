@@ -69,9 +69,9 @@ int main() {
         for (int n = 0; n < 89; n++)
             game.step();
         assert(game.state().detonated);
-        assert(game.grid().activeTiles().contains(start));
-        assert(game.grid().at(start).kind() == TileKind::Flame);
-        assert(std::ranges::find(game.grid().changes(), start) != game.grid().changes().end());
+        assert(game.grid().activeTiles().contains(cell));
+        assert(game.grid().at(cell).kind() == TileKind::Flame);
+        assert(std::ranges::find(game.grid().changes(), cell) != game.grid().changes().end());
         assert(game.blasts().cells.at(cell).kind == BlastMap::Kind::Flame);
         game.step();
         assert(game.player().dying());
