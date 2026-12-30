@@ -1,4 +1,4 @@
-# Bomberman v2.5
+# Bomberman v2.6
 
 [Architecture](#architecture) · [Classes](#classes) · [Game loop](#game-loop) · [Enemy movement](#enemy-movement) · [Score saving](#score-saving)
 
@@ -6,13 +6,16 @@ The [original Visual Studio class diagram](../Bomberman/ClassDiagram.cd) documen
 
 ## Architecture
 
-The menu owns the window. Starting a game creates a fresh board and simulation. The simulation can run without a window, which lets the tests drive it with the same inputs as the game.
+The menu owns the window and the shared resources. Starting a game creates a fresh board and simulation. The simulation can run without a window, which lets the tests drive it with the same inputs as the game.
 
 ```mermaid
 flowchart LR
     Menu["Menu and SFML window"] --> Board["GameBoard"]
     Menu --> Scores["HighScore"]
     Menu --> Help["Instructions"]
+    Menu --> Assets["ResourceManager"]
+    Assets --> Atlas["Atlas"]
+    Atlas --> Tables["atlas.txt and clips.txt"]
     Board -->|Input per tick| Sim["Simulation"]
     Board -->|Passes state to| View["Renderer, Hud and debug overlay"]
     Board -->|Win or loss| Entry["enterScore"]
@@ -26,7 +29,7 @@ flowchart LR
     Legacy["score.txt"] -.->|First import| Repo
 ```
 
-[GameBoard](../src/app/GameBoard.cpp) handles events, audio and presentation. [Simulation](../src/core/Simulation.cpp) owns the rules and campaign state. [ResourceManager](../src/infrastructure/ResourceManager.cpp) supplies fonts, textures and sounds to the presentation code.
+[GameBoard](../src/app/GameBoard.cpp) handles events, audio and presentation. [Simulation](../src/core/Simulation.cpp) owns the rules and campaign state. [ResourceManager](../src/infrastructure/ResourceManager.cpp) supplies the font, textures and sounds to the presentation code. [Atlas](../src/infrastructure/Atlas.cpp) resolves a sprite ID and tick to a texture and frame rectangle. The simulation stores world dimensions separately from the artwork.
 
 ## Classes
 
@@ -37,6 +40,10 @@ A filled diamond marks the owner. A hollow triangle points to the base class. Da
 ```mermaid
 classDiagram
     Menu *-- RenderWindow
+    Menu *-- ResourceManager
+    ResourceManager *-- Atlas
+    Executable --> ResourceManager : borrows
+    Renderer --> ResourceManager : borrows
     Menu ..> GameBoard : launches
     Menu ..> Instructions : launches
     Menu ..> HighScore : launches
