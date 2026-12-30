@@ -10,29 +10,31 @@ using P = sf::Vector2f;
 const C white(246, 249, 255), ink(14, 20, 43), sky(163, 194, 238);
 
 C blend(C a, C b, float amount) {
-    auto mix = [amount](int x, int y) { return sf::Uint8(std::lerp(float(x), float(y), amount)); };
+    auto mix = [amount](int x, int y) { return std::uint8_t(std::lerp(float(x), float(y), amount)); };
     return {mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b), mix(a.a, b.a)};
 }
 
 void shade(sf::RenderTarget& t, sf::FloatRect r, C start, C end, bool vertical = false) {
-    const auto [x, y, w, h] = r;
+    const auto [x, y] = r.position;
+    const auto [w, h] = r.size;
     sf::Vertex v[] = {{{x, y}, start},
                       {{x + w, y}, vertical ? start : end},
                       {{x + w, y + h}, end},
                       {{x, y + h}, vertical ? end : start}};
-    t.draw(v, 4, sf::Quads);
+    t.draw(v, 4, sf::PrimitiveType::TriangleFan);
 }
 
 } // namespace
 void panel(sf::RenderTarget& t, sf::FloatRect r, float cut, C top, C bottom) {
-    const auto [x, y, w, h] = r;
+    const auto [x, y] = r.position;
+    const auto [w, h] = r.size;
     sf::Vertex v[] = {{{x + cut, y}, top},
                       {{x + w, y}, top},
                       {{x + w, y + h - cut}, bottom},
                       {{x + w - cut, y + h}, bottom},
                       {{x, y + h}, bottom},
                       {{x, y + cut}, top}};
-    t.draw(v, 6, sf::TriangleFan);
+    t.draw(v, 6, sf::PrimitiveType::TriangleFan);
 }
 
 namespace {
@@ -40,9 +42,9 @@ void icon(sf::RenderTarget& t, Action id, P pos, C color) {
     auto line = [&](P a, P b, float thickness = 3.2f) {
         auto d = b - a;
         sf::RectangleShape bar({std::hypot(d.x, d.y) + 1, thickness});
-        bar.setOrigin(.5f, thickness / 2);
+        bar.setOrigin({.5f, thickness / 2});
         bar.setPosition(pos + a);
-        bar.setRotation(std::atan2(d.y, d.x) * 57.29578f);
+        bar.setRotation(sf::radians(std::atan2(d.y, d.x)));
         bar.setFillColor(color);
         t.draw(bar);
     };
@@ -54,7 +56,7 @@ void icon(sf::RenderTarget& t, Action id, P pos, C color) {
     case Play: {
         sf::Vertex v[] = {
             {pos + P(-10, -15), color}, {pos + P(15, 0), color}, {pos + P(-10, 15), color}};
-        t.draw(v, 3, sf::Triangles);
+        t.draw(v, 3, sf::PrimitiveType::Triangles);
         break;
     }
     case Continue:
@@ -102,14 +104,14 @@ void artwork(sf::RenderTarget& t, const sf::Texture& art, const MenuLayout& l) {
                                  {{b, 0}, white, {v, 0}},
                                  {{b, 1000}, white, {v, 1000}},
                                  {{a, 1000}, white, {u, 1000}}};
-        t.draw(vertices, 4, sf::Quads, &art);
+        t.draw(vertices, 4, sf::PrimitiveType::TriangleFan, &art);
     };
     strip(0, 840, 0, 840);
     strip(840, end, 840, 1190);
     strip(end, right, 1190, 1190 + right - end);
     // Fade the streaks below the wordmark to give the labels a quiet backdrop.
     const C navy(6, 12, 28), clear(6, 12, 28, 0);
-    sf::VertexArray veil(sf::TriangleStrip);
+    sf::VertexArray veil(sf::PrimitiveType::TriangleStrip);
     for (int i = 0; i <= 24; ++i) {
         float ratio = i / 24.f;
         float x = l.column - 640 + 545 * ratio;
@@ -119,12 +121,12 @@ void artwork(sf::RenderTarget& t, const sf::Texture& art, const MenuLayout& l) {
     t.draw(veil);
     const float left = l.column - 640, split = l.column - 95;
     auto light = blend(clear, navy, .1f), dark = blend(clear, navy, .9f);
-    shade(t, {left, 0, 545, 267}, clear, light);
-    shade(t, {left, 442, 545, 558}, clear, dark);
-    shade(t, {split, 0, l.width - split, 267}, light, light);
-    shade(t, {split, 267, l.width - split, 175}, light, dark, true);
-    shade(t, {split, 442, l.width - split, 558}, dark, dark);
-    shade(t, {right - 100, 0, 100, 1000}, clear, navy);
+    shade(t, {{left, 0}, {545, 267}}, clear, light);
+    shade(t, {{left, 442}, {545, 558}}, clear, dark);
+    shade(t, {{split, 0}, {l.width - split, 267}}, light, light);
+    shade(t, {{split, 267}, {l.width - split, 175}}, light, dark, true);
+    shade(t, {{split, 442}, {l.width - split, 558}}, dark, dark);
+    shade(t, {{right - 100, 0}, {100, 1000}}, clear, navy);
 }
 
 void label(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, const sf::String& s, float x,
@@ -133,13 +135,13 @@ void label(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, const
 }
 void label(const sf::Font& font, sf::RenderTarget& t, float scale, const sf::String& s, float x, float y,
            float height, C color, bool centered) {
-    sf::Text text(s, font, std::max(1, int(std::round(height * scale))));
-    text.setScale(1 / scale, 1 / scale);
+    sf::Text text(font, s, std::max(1, int(std::round(height * scale))));
+    text.setScale({1 / scale, 1 / scale});
     text.setLetterSpacing(1.08f);
     text.setFillColor(color);
     const auto b = text.getLocalBounds();
-    text.setOrigin(b.left + (centered ? b.width / 2 : 0), b.top + b.height / 2);
-    text.setPosition(std::round(x * scale) / scale, std::round(y * scale) / scale);
+    text.setOrigin({b.position.x + (centered ? b.size.x / 2 : 0), b.position.y + b.size.y / 2});
+    text.setPosition({std::round(x * scale) / scale, std::round(y * scale) / scale});
     t.draw(text);
 }
 
@@ -147,32 +149,32 @@ void button(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l, Acti
             float focus, bool pressed, size_t unlocked) {
     static constexpr const char* titles[] = {"PLAY CAMPAIGN", "CONTINUE", "LEVEL SELECT", "HIGH SCORE",
                                              "INSTRUCTIONS",  "EXIT",     "BACK"};
-    r.top += pressed ? 4.f : 0.f;
-    float cy = r.top + r.height / 2;
+    r.position.y += pressed ? 4.f : 0.f;
+    float cy = r.position.y + r.size.y / 2;
     auto fg = blend(white, ink, focus);
-    panel(t, {r.left, r.top + 5, r.width, r.height}, 15, ink,
+    panel(t, {{r.position.x, r.position.y + 5}, {r.size.x, r.size.y}}, 15, ink,
           blend(C(6, 10, 22), C(193, 77, 12), focus));
     panel(t, r, 15, blend(C(78, 101, 148), C(255, 250, 170), focus),
           blend(C(41, 58, 96), C(255, 158, 26), focus));
-    panel(t, {r.left + 2, r.top + 2, r.width - 4, r.height - 4}, 14,
+    panel(t, {{r.position.x + 2, r.position.y + 2}, {r.size.x - 4, r.size.y - 4}}, 14,
           blend(C(28, 43, 76), C(255, 228, 100), focus), blend(C(15, 25, 51), C(255, 169, 29), focus));
-    icon(t, id, {r.left + 47, cy}, blend(sky, ink, focus));
-    shade(t, {r.left + 83, cy - 15, 2, 30}, C(25, 37, 69, 70), C(143, 161, 190, 120));
+    icon(t, id, {r.position.x + 47, cy}, blend(sky, ink, focus));
+    shade(t, {{r.position.x + 83, cy - 15}, {2, 30}}, C(25, 37, 69, 70), C(143, 161, 190, 120));
     const std::string title = id == Continue ? std::format("CONTINUE  {:02}", unlocked) : titles[id];
-    label(font, t, l, title, r.left + 108, cy, id == Back ? 29 : 25, fg);
+    label(font, t, l, title, r.position.x + 108, cy, id == Back ? 29 : 25, fg);
     if (focus > 0 && id != Back) {
-        float x = r.left + r.width - 48 + focus * 9;
+        float x = r.position.x + r.size.x - 48 + focus * 9;
         sf::Vertex arrow[] = {{{x - 7, cy - 11}, fg}, {{x, cy - 11}, fg},     {{x + 3, cy}, fg},
                               {{x + 10, cy}, fg},     {{x - 7, cy + 11}, fg}, {{x, cy + 11}, fg}};
-        t.draw(arrow, 6, sf::TriangleStrip);
+        t.draw(arrow, 6, sf::PrimitiveType::TriangleStrip);
     }
 }
 
 void legend(const sf::Font& font, sf::RenderTarget& t, const MenuLayout& l) {
     float x = l.column - 195;
     auto key = [&](float offset, float w, auto s) {
-        panel(t, {x + offset, 829, w, 32}, 5, C(85, 105, 139), C(62, 79, 109));
-        panel(t, {x + offset + 1, 830, w - 2, 30}, 4, C(18, 31, 54), C(18, 31, 54));
+        panel(t, {{x + offset, 829}, {w, 32}}, 5, C(85, 105, 139), C(62, 79, 109));
+        panel(t, {{x + offset + 1, 830}, {w - 2, 30}}, 4, C(18, 31, 54), C(18, 31, 54));
         label(font, t, l, s, x + offset + w / 2, 845, 16, white, true);
     };
     key(0, 34, "W");

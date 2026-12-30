@@ -22,10 +22,10 @@ struct GameLayout {
         const float w = std::min(available, std::floor(bounds.x * zoom));
         const float h = std::min(height, std::floor(bounds.y * zoom));
         const float x = std::round((screen.x - w - 352 * scale) / 2);
-        viewport = {x, std::round((screen.y - h + 104 * scale) / 2), w, h};
+        viewport = {{x, std::round((screen.y - h + 104 * scale) / 2)}, {w, h}};
         left = x / scale;
         sidebar = left + w / scale + 24;
-        camera = {0, 0, w / zoom, h / zoom};
+        camera = {{0, 0}, {w / zoom, h / zoom}};
     }
 
     void follow(sf::Vector2f player, bool snap = false) {
@@ -39,12 +39,12 @@ struct GameLayout {
             // Keep the player visible even when repositioned between ticks.
             return std::clamp(next, bounded(target - .75f * size), bounded(target - .25f * size));
         };
-        camera.left = track(camera.left, player.x, camera.width, world.x);
-        camera.top = track(camera.top, player.y, camera.height, world.y);
+        camera.position.x = track(camera.position.x, player.x, camera.size.x, world.x);
+        camera.position.y = track(camera.position.y, player.y, camera.size.y, world.y);
     }
 
     sf::FloatRect map() const {
         float s = std::min(288 / world.x, 176 / world.y);
-        return {sidebar + 164 - world.x * s / 2, 180 - world.y * s / 2, world.x * s, world.y * s};
+        return {{sidebar + 164 - world.x * s / 2, 180 - world.y * s / 2}, {world.x * s, world.y * s}};
     }
 };

@@ -22,7 +22,7 @@ C difficultyColor(const std::string& label) {
 }
 
 struct Preview {
-    sf::VertexArray map{sf::Quads};
+    sf::VertexArray map{sf::PrimitiveType::Triangles};
     size_t enemies;
     explicit Preview(const Level& level) : enemies(level.enemies.size()) {
         const auto& grid = level.tiles;
@@ -31,7 +31,7 @@ struct Preview {
         auto square = [&](P position, C color, float factor) {
             P center = origin + (position / Grid::side + P(.5f, .5f)) * unit;
             float r = factor * unit / 2;
-            for (P d : {P(-r, -r), P(r, -r), P(r, r), P(-r, r)})
+            for (P d : {P(-r, -r), P(r, -r), P(r, r), P(-r, -r), P(r, r), P(-r, r)})
                 map.append({center + d, color});
         };
         for (const auto& tile : grid) {
@@ -54,7 +54,8 @@ void drawLevels(sf::RenderTarget& t, const sf::Font& font, const LevelLoader& le
     const float scale = std::min(size.x / 1600, size.y / 1000);
     auto extent = size / scale;
     t.setView(sf::View({800, 500}, extent));
-    panel(t, {800 - extent.x / 2, 500 - extent.y / 2, extent.x, extent.y}, 0, {17, 35, 70}, {4, 9, 22});
+    panel(t, {{800 - extent.x / 2, 500 - extent.y / 2}, {extent.x, extent.y}}, 0, {17, 35, 70},
+          {4, 9, 22});
     auto text = [&](const std::string& s, float x, float y, float h, C color) {
         arcade::label(font, t, scale, s, x, y, h, color, true);
     };
@@ -63,20 +64,20 @@ void drawLevels(sf::RenderTarget& t, const sf::Font& font, const LevelLoader& le
     int first = selected / LevelGrid::capacity * LevelGrid::capacity;
     for (int i = first; i < std::min(first + LevelGrid::capacity, int(maps.size())); ++i) {
         auto r = LevelGrid::card(i - first);
-        float x = r.left, y = r.top, c = x + r.width / 2;
+        float x = r.position.x, y = r.position.y, c = x + r.size.x / 2;
         const auto& stage = levels.stage(i + 1);
         const auto it = records.find(stage.path);
         auto rec = it == records.end() ? StageRecord{} : it->second;
         bool active = i == selected;
         panel(t, r, 18, active ? gold : C(72, 101, 154), active ? C(251, 153, 24) : C(36, 57, 99));
         float inset = active ? 4 : 2;
-        panel(t, {x + inset, y + inset, r.width - 2 * inset, r.height - 2 * inset}, 16,
+        panel(t, {{x + inset, y + inset}, {r.size.x - 2 * inset, r.size.y - 2 * inset}}, 16,
               active ? C(51, 72, 111) : C(29, 48, 86), {13, 24, 49});
         text(std::format("{:02}", i + 1), x + 33, y + 36, 25, active ? gold : sky);
         text(stage.name, c + 19, y + 36, 23, white);
-        panel(t, {x + 12, y + 74, 262, 172}, 8, ink, ink);
+        panel(t, {{x + 12, y + 74}, {262, 172}}, 8, ink, ink);
         sf::RenderStates states;
-        states.transform.translate(x, y);
+        states.transform.translate({x, y});
         t.draw(maps[i].map, states);
         text(stage.difficulty, c, y + 60, 17, difficultyColor(stage.difficulty));
         text(std::format("{} enemies    /    {}:{:02}", maps[i].enemies, stage.seconds / 60,
@@ -134,11 +135,11 @@ void LevelSelect::run() {
         [&](const sf::Event& e) {
             int before = selected;
             bool play = false;
-            if (e.type == sf::Event::LostFocus)
+            if (e.is<sf::Event::FocusLost>())
                 pressed = -1;
-            if (e.type == sf::Event::KeyPressed) {
-                using K = sf::Keyboard;
-                auto key = e.key.code;
+            if (auto keyEvent = e.getIf<sf::Event::KeyPressed>()) {
+                using K = sf::Keyboard::Key;
+                auto key = keyEvent->code;
                 if (key == K::Left || key == K::A)
                     selected = (selected + count - 1) % count;
                 if (key == K::Right || key == K::D || key == K::Tab)
@@ -149,15 +150,17 @@ void LevelSelect::run() {
                     selected = std::min(count - 1, selected + LevelGrid::columns);
                 play = key == K::Enter;
             }
-            if (e.type == sf::Event::MouseMoved) {
-                int hover = hit(e.mouseMove.x, e.mouseMove.y);
+            if (auto motion = e.getIf<sf::Event::MouseMoved>()) {
+                int hover = hit(motion->position.x, motion->position.y);
                 if (hover >= 0)
                     selected = hover;
             }
-            if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left)
-                pressed = hit(e.mouseButton.x, e.mouseButton.y);
-            if (e.type == sf::Event::MouseButtonReleased && e.mouseButton.button == sf::Mouse::Left) {
-                int target = hit(e.mouseButton.x, e.mouseButton.y);
+            if (auto button = e.getIf<sf::Event::MouseButtonPressed>();
+                button && button->button == sf::Mouse::Button::Left)
+                pressed = hit(button->position.x, button->position.y);
+            if (auto button = e.getIf<sf::Event::MouseButtonReleased>();
+                button && button->button == sf::Mouse::Button::Left) {
+                int target = hit(button->position.x, button->position.y);
                 play = target >= 0 && target == pressed;
                 pressed = -1;
                 if (play)

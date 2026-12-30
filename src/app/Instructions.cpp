@@ -29,15 +29,16 @@ const Entry arena[] = {
 };
 
 void card(sf::RenderTarget& t, float x, float y, float width, float height) {
-    panel(t, {x, y, width, height}, 18, edge, {35, 54, 92});
-    panel(t, {x + 2, y + 2, width - 4, height - 4}, 17, {26, 42, 77}, {13, 23, 49});
+    panel(t, {{x, y}, {width, height}}, 18, edge, {35, 54, 92});
+    panel(t, {{x + 2, y + 2}, {width - 4, height - 4}}, 17, {26, 42, 77}, {13, 23, 49});
 }
 
 void guide(const ResourceManager& resources, sf::RenderTarget& t, sf::Vector2f size) {
     const float scale = MenuLayout(size.x, size.y).scale;
     auto canvas = size / scale;
     t.setView(sf::View(sf::Vector2f(800, 500), canvas));
-    panel(t, {800 - canvas.x / 2, 500 - canvas.y / 2, canvas.x, canvas.y}, 0, {12, 25, 51}, {5, 10, 23});
+    panel(t, {{800 - canvas.x / 2, 500 - canvas.y / 2}, {canvas.x, canvas.y}}, 0, {12, 25, 51},
+          {5, 10, 23});
     auto text = [&](const char* value, float x, float y, float height, C color = white,
                     bool center = false) {
         arcade::label(resources.uiFont(), t, scale, value, x, y, height, color, center);
@@ -45,9 +46,9 @@ void guide(const ResourceManager& resources, sf::RenderTarget& t, sf::Vector2f s
     auto icon = [&](SpriteId id, float x, float y, float height) {
         auto sprite = resources.sprite(id);
         const auto frame = sprite.getTextureRect();
-        sprite.setScale(height / frame.height, height / frame.height);
-        sprite.setOrigin(frame.width / 2.f, frame.height / 2.f);
-        sprite.setPosition(x, y);
+        sprite.setScale({height / frame.size.y, height / frame.size.y});
+        sprite.setOrigin({frame.size.x / 2.f, frame.size.y / 2.f});
+        sprite.setPosition({x, y});
         t.draw(sprite);
     };
     text("HOW TO PLAY", 800, 66, 58, gold, true);
@@ -55,8 +56,8 @@ void guide(const ResourceManager& resources, sf::RenderTarget& t, sf::Vector2f s
          white, true);
     card(t, 48, 188, 1504, 104);
     auto key = [&](float x, float w, const char* label, const char* action) {
-        panel(t, {x, 217, w, 50}, 8, edge, {39, 56, 91});
-        panel(t, {x + 2, 219, w - 4, 45}, 7, ink, {20, 32, 58});
+        panel(t, {{x, 217}, {w, 50}}, 8, edge, {39, 56, 91});
+        panel(t, {{x + 2, 219}, {w - 4, 45}}, 7, ink, {20, 32, 58});
         text(label, x + w / 2, 241, 22, gold, true);
         text(action, x + w + 20, 240, 26);
     };
@@ -65,24 +66,24 @@ void guide(const ResourceManager& resources, sf::RenderTarget& t, sf::Vector2f s
     key(798, 126, "SPACE", "Pause / resume");
     key(1254, 84, "ESC", "Menu");
     for (float x : {415, 740, 1196})
-        panel(t, {x, 218, 2, 44}, 0, edge, edge);
+        panel(t, {{x, 218}, {2, 44}}, 0, edge, edge);
 
     auto section = [&](float x, const char* title) {
         card(t, x, 320, 738, 644);
-        panel(t, {x + 34, 352, 7, 30}, 0, gold, {255, 162, 30});
+        panel(t, {{x + 34, 352}, {7, 30}}, 0, gold, {255, 162, 30});
         text(title, x + 58, 367, 30);
-        panel(t, {x + 34, 406, 670, 2}, 0, edge, edge);
+        panel(t, {{x + 34, 406}, {670, 2}}, 0, edge, edge);
     };
     section(48, "IN THE MAZE");
     section(814, "POWER-UPS");
     auto row = [&](const Entry& e, float x, float y) {
-        panel(t, {x, y - 34, 68, 68}, 8, ink, {10, 19, 39});
+        panel(t, {{x, y - 34}, {68, 68}}, 8, ink, {10, 19, 39});
         icon(e.frame, x + 34, y, 48);
         text(e.name, x + 90, y - 16, 26);
         text(e.effect, x + 90, y + 17, 23, sky);
     };
     // A one-tile blast reaches in four directions, leaving the diagonal safe.
-    panel(t, {82, 429, 670, 164}, 12, ink, {11, 21, 44});
+    panel(t, {{82, 429}, {670, 164}}, 12, ink, {11, 21, 44});
     icon(SpriteId::Bomb, 165, 511, 48);
     icon(SpriteId::FlameUp, 165, 467, 44);
     icon(SpriteId::FlameDown, 165, 555, 44);

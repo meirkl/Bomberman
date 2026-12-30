@@ -18,7 +18,7 @@ struct LevelGrid {
     static constexpr int columns = 5;
     static constexpr int capacity = columns * 2;
     static sf::FloatRect card(int i) {
-        return {49.f + (i % columns) * 304, 169.f + (i / columns) * 375, 286, 356};
+        return {{49.f + (i % columns) * 304, 169.f + (i / columns) * 375}, {286, 356}};
     }
     static int hit(sf::Vector2f point, int count) {
         for (int i = 0; i < count; ++i)

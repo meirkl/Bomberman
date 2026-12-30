@@ -7,8 +7,8 @@
 namespace {
 sf::VideoMode initialSize() {
     auto desktop = sf::VideoMode::getDesktopMode();
-    auto height = std::min(desktop.height * 4 / 5, desktop.width / 2);
-    return {height * 8 / 5, height};
+    auto height = std::min(desktop.size.y * 4 / 5, desktop.size.x / 2);
+    return sf::VideoMode({height * 8 / 5, height});
 }
 } // namespace
 
@@ -21,9 +21,9 @@ Menu::Menu()
 void Menu::show() {
     layout = MenuLayout(window.getSize().x, window.getSize().y);
     window.clear({6, 12, 28});
-    sf::View view({0, 0, layout.width, 1000});
+    sf::View view(sf::FloatRect{{0, 0}, {layout.width, 1000}});
     float height = 1000 * layout.scale / window.getSize().y;
-    view.setViewport({0, (1 - height) / 2, 1, height});
+    view.setViewport({{0, (1 - height) / 2}, {1, height}});
     window.setView(view);
     arcade::artwork(window, resources.texture(TextureId::Menu), layout);
     for (int i = 0; i < MenuLayout::rows; i++)
@@ -43,32 +43,31 @@ void Menu::refreshProgress() {
 
 void Menu::activate() {
     refreshProgress();
-    using K = sf::Keyboard;
+    using K = sf::Keyboard::Key;
     sf::Clock clock;
     bool animate = false;
     while (window.isOpen()) {
         show();
-        sf::Event e;
-        if (animate) {
+        if (animate)
             sf::sleep(sf::milliseconds(8));
-            if (!window.pollEvent(e))
-                e.type = sf::Event::Count;
-        } else {
-            if (!window.waitEvent(e))
+        auto event = animate ? window.pollEvent() : window.waitEvent();
+        if (!animate) {
+            if (!event)
                 return;
             clock.restart();
         }
         int action = -1;
-        do {
-            if (e.type == sf::Event::Closed) {
+        while (event) {
+            const auto& e = *event;
+            if (e.is<sf::Event::Closed>()) {
                 window.close();
                 return;
             }
-            if (e.type == sf::Event::LostFocus || e.type == sf::Event::Resized)
+            if (e.is<sf::Event::FocusLost>() || e.is<sf::Event::Resized>())
                 pressed = -1;
-            if (e.type == sf::Event::KeyPressed) {
+            if (auto keyEvent = e.getIf<sf::Event::KeyPressed>()) {
                 pressed = -1;
-                auto key = e.key.code;
+                auto key = keyEvent->code;
                 if (key == K::Up || key == K::W)
                     selected = (selected + MenuLayout::rows - 1) % MenuLayout::rows;
                 if (key == K::Down || key == K::S || key == K::Tab)
@@ -78,25 +77,29 @@ void Menu::activate() {
                 if (key == K::Escape)
                     selected = arcade::Quit;
             }
-            if (e.type == sf::Event::MouseMoved) {
-                int hover = layout.hit(window.mapPixelToCoords({e.mouseMove.x, e.mouseMove.y}));
+            if (auto motion = e.getIf<sf::Event::MouseMoved>()) {
+                int hover =
+                    layout.hit(window.mapPixelToCoords({motion->position.x, motion->position.y}));
                 if (hover >= 0)
                     selected = hover;
             }
-            if ((e.type == sf::Event::MouseButtonPressed || e.type == sf::Event::MouseButtonReleased) &&
-                e.mouseButton.button == sf::Mouse::Left) {
-                int hit = layout.hit(window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y}));
-                if (e.type == sf::Event::MouseButtonPressed) {
-                    pressed = hit;
-                    if (hit >= 0)
-                        selected = hit;
-                } else {
-                    if (hit == pressed)
-                        action = hit;
-                    pressed = -1;
-                }
+            if (auto press = e.getIf<sf::Event::MouseButtonPressed>();
+                press && press->button == sf::Mouse::Button::Left) {
+                pressed = layout.hit(window.mapPixelToCoords(press->position));
+                if (pressed >= 0)
+                    selected = pressed;
             }
-        } while (action < 0 && window.pollEvent(e));
+            if (auto release = e.getIf<sf::Event::MouseButtonReleased>();
+                release && release->button == sf::Mouse::Button::Left) {
+                int hit = layout.hit(window.mapPixelToCoords(release->position));
+                if (hit == pressed)
+                    action = hit;
+                pressed = -1;
+            }
+            if (action >= 0)
+                break;
+            event = window.pollEvent();
+        }
         if (action >= 0) {
             performAction(action);
             clock.restart();

@@ -14,7 +14,7 @@ class Renderer {
         auto image = resources.sprite(id, time);
         const auto rect = image.getTextureRect();
         image.setPosition(obj.getPosition());
-        image.setScale(obj.size().x / rect.width, obj.size().y / rect.height);
+        image.setScale({obj.size().x / rect.size.x, obj.size().y / rect.size.y});
         window.draw(image);
     }
 

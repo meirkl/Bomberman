@@ -47,16 +47,16 @@ void Enemies::collideWithBomb(const Bomb& bomb) {
     // to leave, but make the bomb solid as soon as the body clears it.
     auto before = getGlobalBounds();
     const auto delta = getPosition() - m_previousPosition;
-    before.left -= delta.x;
-    before.top -= delta.y;
+    before.position.x -= delta.x;
+    before.position.y -= delta.y;
     const auto bounds = bomb.getGlobalBounds();
     const auto oldCenter = collisionCenter() - delta;
-    if (before.intersects(bounds)) {
+    if (before.findIntersection(bounds)) {
         // An edge overlap must not let a wanderer walk through the bomb.
-        const bool deeper = (oldCenter.x < bounds.left && delta.x > 0) ||
-                            (oldCenter.x >= bounds.left + Grid::side && delta.x < 0) ||
-                            (oldCenter.y < bounds.top && delta.y > 0) ||
-                            (oldCenter.y >= bounds.top + Grid::side && delta.y < 0);
+        const bool deeper = (oldCenter.x < bounds.position.x && delta.x > 0) ||
+                            (oldCenter.x >= bounds.position.x + Grid::side && delta.x < 0) ||
+                            (oldCenter.y < bounds.position.y && delta.y > 0) ||
+                            (oldCenter.y >= bounds.position.y + Grid::side && delta.y < 0);
         if (!deeper)
             return;
     }

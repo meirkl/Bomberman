@@ -13,9 +13,9 @@ sf::Vector2f DynamicObject::getPreviousPosition() const {
 sf::FloatRect DynamicObject::getGlobalBounds() const {
     const auto p = getPosition();
     const auto r = size();
-    return {p.x + 3 * SCALE, p.y + 10 * SCALE, r.x - 5 * SCALE, r.y - 15 * SCALE};
+    return {{p.x + 3 * SCALE, p.y + 10 * SCALE}, {r.x - 5 * SCALE, r.y - 15 * SCALE}};
 }
 sf::Vector2f DynamicObject::collisionCenter() const {
     const auto bounds = getGlobalBounds();
-    return {bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f};
+    return bounds.getCenter();
 }

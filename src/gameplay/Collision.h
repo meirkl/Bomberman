@@ -26,10 +26,10 @@ template <class Actor> void resolveContacts(Grid& grid, Actor& actor) {
         return;
     const auto r = actor.getGlobalBounds();
     constexpr bool player = std::is_same_v<Actor, Robot>;
-    const int bottom = std::min(grid.height() - 1, int((r.top + r.height) / Grid::side));
-    const int right = std::min(grid.width() - 1, int((r.left + r.width) / Grid::side));
-    for (int y = std::max(0, int(r.top / Grid::side)); y <= bottom; ++y) {
-        for (int x = std::max(0, int(r.left / Grid::side)); x <= right; ++x) {
+    const int bottom = std::min(grid.height() - 1, int((r.position.y + r.size.y) / Grid::side));
+    const int right = std::min(grid.width() - 1, int((r.position.x + r.size.x) / Grid::side));
+    for (int y = std::max(0, int(r.position.y / Grid::side)); y <= bottom; ++y) {
+        for (int x = std::max(0, int(r.position.x / Grid::side)); x <= right; ++x) {
             auto& tile = grid.at(y * grid.width() + x);
             auto obj = tile.getObject();
             if (actor.dying())

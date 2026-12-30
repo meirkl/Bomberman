@@ -5,11 +5,11 @@ void drawDebug(const sf::Font& font, sf::RenderWindow& m_window, const Simulatio
     auto previous = m_window.getView();
     auto center = [&](int i) {
         auto r = game.grid().at(i).getRect();
-        return sf::Vector2f(r.left + r.width / 2, r.top + r.height / 2);
+        return r.getCenter();
     };
     auto box = [&](sf::FloatRect r, sf::Color color) {
-        sf::RectangleShape rect({r.width, r.height});
-        rect.setPosition(r.left, r.top);
+        sf::RectangleShape rect({r.size.x, r.size.y});
+        rect.setPosition({r.position.x, r.position.y});
         rect.setFillColor(sf::Color::Transparent);
         rect.setOutlineColor(color);
         rect.setOutlineThickness(-2);
@@ -51,7 +51,7 @@ void drawDebug(const sf::Font& font, sf::RenderWindow& m_window, const Simulatio
             continue;
         const auto& route = ai.route(game.routes(), game.blasts(), i);
         const int target = ai.destination;
-        sf::VertexArray path(sf::LineStrip);
+        sf::VertexArray path(sf::PrimitiveType::LineStrip);
         path.append({enemy->collisionCenter(), cyan});
         if (target >= 0)
             path.append({center(target), cyan});
@@ -63,7 +63,7 @@ void drawDebug(const sf::Font& font, sf::RenderWindow& m_window, const Simulatio
         m_window.draw(path);
         if (target >= 0) {
             auto p = center(target);
-            box({p.x - 8, p.y - 8, 16, 16}, gold);
+            box({{p.x - 8, p.y - 8}, {16, 16}}, gold);
         }
     }
     m_window.setView(sf::View(sf::FloatRect({0, 0}, sf::Vector2f(m_window.getSize()))));
@@ -71,19 +71,19 @@ void drawDebug(const sf::Font& font, sf::RenderWindow& m_window, const Simulatio
                         std::to_string(int(1000.f / std::max(1.f, m_fps))) + " ms    " +
                         std::to_string(game.enemies().size()) + " enemies    " + std::to_string(bombs) +
                         " bombs    " + std::to_string(visited) + " reachable";
-    sf::Text text(stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast",
-                  font, 20);
+    sf::Text text(
+        font, stats + "\nCyan   BFS routes     Gold   next step     Orange / red   blast forecast", 20);
     auto area = m_window.getViewport(previous);
     float scale =
-        std::min(area.height / 920.f, (area.width - 24.f) / (text.getLocalBounds().width + 38.f));
-    auto y = area.top + area.height - 78.f * scale;
-    sf::RectangleShape panel({text.getLocalBounds().width + 38.f, 66.f});
-    panel.setScale(scale, scale);
-    panel.setPosition(area.left + 12 * scale, y);
+        std::min(area.size.y / 920.f, (area.size.x - 24.f) / (text.getLocalBounds().size.x + 38.f));
+    auto y = area.position.y + area.size.y - 78.f * scale;
+    sf::RectangleShape panel({text.getLocalBounds().size.x + 38.f, 66.f});
+    panel.setScale({scale, scale});
+    panel.setPosition({area.position.x + 12 * scale, y});
     panel.setFillColor({10, 22, 34, 236});
     m_window.draw(panel);
-    text.setScale(scale, scale);
-    text.setPosition(area.left + 30 * scale, y + 6 * scale);
+    text.setScale({scale, scale});
+    text.setPosition({area.position.x + 30 * scale, y + 6 * scale});
     m_window.draw(text);
     m_window.setView(previous);
 }

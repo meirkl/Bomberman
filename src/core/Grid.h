@@ -67,7 +67,7 @@ class Grid {
     }
     void append(std::unique_ptr<StaticObject> obj) {
         int i = int(cells.size());
-        cells.emplace_back(sf::FloatRect{(i % columns) * side, (i / columns) * side, side, side},
+        cells.emplace_back(sf::FloatRect{{(i % columns) * side, (i / columns) * side}, {side, side}},
                            std::move(obj));
         if (needsUpdate(cells.back().kind()))
             active.insert(i);
