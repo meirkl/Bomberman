@@ -13,6 +13,8 @@ struct BlastMap {
         Kind kind = Kind::Floor;
         int ticks = safe();
         ExplosionID shape = CENTER_EXPLOSION;
+        // Exclusive end of the last predicted flame (including any current flame).
+        int clearAt = 0;
     };
     int width = 0;
     std::vector<Cell> cells;
@@ -49,6 +51,7 @@ struct BlastMap {
             pending.pop();
             if (time != cells[origin].ticks)
                 continue; // A chain reaction already brought this bomb forward.
+            cells[origin].clearAt = time + flameDuration;
             for (auto dir : {UP, DOWN, LEFT, RIGHT}) {
                 int i = origin;
                 for (int distance = 1; distance <= radius; ++distance) {
@@ -63,6 +66,7 @@ struct BlastMap {
                         }
                         break;
                     }
+                    c.clearAt = std::max(c.clearAt, time + flameDuration);
                     const bool hitsBox = c.kind == Kind::Box && time <= c.ticks;
                     if (time <= c.ticks) {
                         const bool tip = distance == radius || hitsBox || blocked(neighbor(i, dir));

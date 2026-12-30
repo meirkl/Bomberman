@@ -70,10 +70,11 @@ static void tactics() {
     map.forecast(2);
     nav.update(map, 12, LEFT);
     ai.behavior = Behavior::Hunt;
-    assert(ai.choose(nav, map, 10) == 11);
+    // A predicted blast is avoided even before the old 45-tick threshold.
+    assert(ai.choose(nav, map, 10) != 11);
     map.cells[9].ticks = 45;
     map.forecast(2);
-    assert(nav.update(map, 12, LEFT));
+    assert(!nav.update(map, 12, LEFT));
     assert(ai.choose(nav, map, 10) == 3 || ai.choose(nav, map, 10) == 17);
     assert(ai.choose(nav, map, 3) != 10);
     ai.destination = 10;
@@ -120,6 +121,39 @@ static void escapeRoutes() {
     assert(ai.nextStep(nav, map, 2, {145, 30}, 60, 4).x > 0);
 }
 
+static void arrivalTimes() {
+    BlastMap map;
+    map.width = 7;
+    map.cells.resize(7);
+    map.cells[3].ticks = 60;
+    map.cells[2].ticks = 24;
+    map.cells[4].ticks = 60;
+    map.cells[5].ticks = 60;
+    SmartMove ai;
+    ai.behavior = Behavior::Hunt;
+    // A fast enemy can clear the short route. A slow enemy needs the longer one.
+    assert(ai.timedEscape(map, 3, 60, 6, 18.75f) == 2);
+    assert(ai.timedEscape(map, 3, 60, 3, 18.75f) == 4);
+    Navigation nav;
+    nav.update(map, 0, LEFT);
+    Point center(210, 30);
+    for (int tick = 0; tick < 60; ++tick) {
+        center += ai.nextStep(nav, map, int(center.x / 60), center, 60, 3);
+        for (auto& c : map.cells)
+            if (c.ticks > 0 && c.ticks < map.safe())
+                --c.ticks;
+    }
+    assert(center == Point(390, 30));
+    map.cells.assign(7, {Kind::Wall});
+    map.cells[3] = {Kind::Floor, 20};
+    map.cells[4] = {Kind::Flame, map.safe(), CENTER_EXPLOSION, 5};
+    assert(ai.timedEscape(map, 3, 60, 4, 18.75f) == 3);
+    map.cells[4].clearAt = 10;
+    assert(ai.timedEscape(map, 3, 60, 4, 18.75f) == -1);
+    map.cells[4] = {Kind::Floor};
+    assert(ai.timedEscape(map, 3, 60, 4, 18.75f) == 4);
+}
+
 static void corner(Point incoming, Point outgoing, float speed) {
     const Point bend(150, 150), start = bend - incoming, end = bend + outgoing;
     auto index = [](Point p) { return int(p.y / 60) * 5 + int(p.x / 60); };
@@ -159,6 +193,7 @@ int main() {
     selectiveCache();
     tactics();
     escapeRoutes();
+    arrivalTimes();
     for (float speed : {3.199968f, 3.599964f, 3.99996f, 7.f}) {
         for (float x : {-60.f, 60.f}) {
             for (float y : {-60.f, 60.f}) {

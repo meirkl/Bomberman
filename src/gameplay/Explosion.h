@@ -5,7 +5,7 @@
 class Explosion final : public StaticObject {
     // A newer blast can cross an older one before the first animation ends.
     std::array<int, HORIZONTAL_EXPLOSION + 1> lifetimes{};
-    static constexpr int duration = 24;
+    static constexpr int duration = flameDuration;
     int m_ticks = duration;
     bool m_origin;
 

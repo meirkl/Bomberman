@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <random>
 
+inline constexpr int flameDuration = 24;
+
 enum class TileKind : uint8_t { Floor, Wall, Box, Bomb, Flame, Door, Pickup };
 
 enum ExplosionID {

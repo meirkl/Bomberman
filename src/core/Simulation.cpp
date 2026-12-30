@@ -159,7 +159,7 @@ void Simulation::moveEnemies() {
         } else {
             const auto center = enemy->collisionCenter();
             const auto delta = ai.nextStep(m_nav, m_blast, m_tiles.index(center), center, Grid::side,
-                                           enemy->speed() * dt);
+                                           enemy->speed() * dt, enemy->getGlobalBounds().width / 2);
             enemy->steer(delta);
         }
         resolveContacts(m_tiles, *enemy);
@@ -174,6 +174,8 @@ void Simulation::explodeBombs() {
         BlastMap::Cell cell{tile.kind()};
         if (cell.kind == Kind::Bomb)
             cell.ticks = static_cast<Bomb*>(tile.getObject())->tick();
+        if (cell.kind == Kind::Flame)
+            cell.clearAt = static_cast<Explosion*>(tile.getObject())->remaining();
         m_blast.cells.push_back(cell);
     }
     m_blast.forecast(int(m_robot->getBombRadius()));

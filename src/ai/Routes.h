@@ -35,5 +35,5 @@ struct Navigation {
     int width = 0;
     Direction heading = STAND;
     bool update(const BlastMap& map, int player, Direction facing);
-    static bool urgent(const BlastMap::Cell& c) { return c.ticks <= 45; }
+    static bool urgent(const BlastMap::Cell& c) { return c.ticks < BlastMap::safe(); }
 };
