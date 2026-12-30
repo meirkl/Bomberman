@@ -15,12 +15,12 @@ flowchart LR
     Menu --> Help["Instructions"]
     Menu --> Assets["ResourceManager"]
     Assets --> Atlas["Atlas"]
-    Atlas --> Tables["atlas.txt and clips.txt"]
+    Atlas --> Tables["atlas.json and clips.json"]
     Board -->|Input per tick| Sim["Simulation"]
     Board -->|Passes state to| View["Renderer, Hud and debug overlay"]
     Board -->|Win or loss| Entry["enterScore"]
     Sim -->|Loads stages| Loader["LevelLoader and EnemyCatalog"]
-    Loader --> Files["Level files and enemies.txt"]
+    Loader --> Files["Level files and enemies.json"]
     Sim --> World["Grid, player and enemies"]
     Sim --> AI["Blast forecast and shared routes"]
     Entry -->|Save| Repo["ScoreRepository"]
@@ -121,7 +121,7 @@ classDiagram
     PowerUps <|-- Potion
 ```
 
-[Enemy definitions](../Bomberman/Text/enemies.txt) configure one [Enemies](../src/gameplay/Enemies.cpp) class. A single [Explosion](../src/gameplay/Explosion.h) represents the different flame shapes. [Collision rules](../src/gameplay/Collision.h) resolve contact with tile contents.
+[Enemy definitions](../Bomberman/assets/config/enemies.json) configure one [Enemies](../src/gameplay/Enemies.cpp) class. A single [Explosion](../src/gameplay/Explosion.h) represents the different flame shapes. [Collision rules](../src/gameplay/Collision.h) resolve contact with tile contents.
 
 ## Game loop
 

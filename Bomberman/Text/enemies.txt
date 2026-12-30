@@ -1,8 +1,0 @@
-# code name behavior speed perStage points health body right left hit
-B Barom wander 96 12 100 1 standard BaromRight BaromLeft BaromHit
-O Onil hunt 96 12 200 1 standard OnilRight OnilLeft OnilHit
-M Minvo ambush 96 12 800 1 standard MinvoRight MinvoLeft MinvoHit
-P Pass evade 96 12 4000 1 standard PassRight PassLeft PassHit
-T Pontan ghost 96 12 8000 1 standard Pontan Pontan PontanHit
-A Altair alternate 96 12 10000 1 standard AltairRight AltairLeft AltairHit
-$ Master wander 120 0 12000 3 boss Master Master MasterHit

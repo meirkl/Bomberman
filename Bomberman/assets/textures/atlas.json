@@ -1,0 +1,302 @@
+{
+  "Idle": {
+    "texture": "World",
+    "position": {"x": 80, "y": 0},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 1
+  },
+  "WalkLeft": {
+    "texture": "World",
+    "position": {"x": 0, "y": 0},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 3
+  },
+  "WalkDown": {
+    "texture": "World",
+    "position": {"x": 60, "y": 0},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 3
+  },
+  "WalkUp": {
+    "texture": "World",
+    "position": {"x": 120, "y": 0},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 3
+  },
+  "WalkRight": {
+    "texture": "World",
+    "position": {"x": 180, "y": 0},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 3
+  },
+  "Death": {
+    "texture": "World",
+    "position": {"x": 0, "y": 30},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 7
+  },
+  "Bomb": {
+    "texture": "World",
+    "position": {"x": 0, "y": 64},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 3
+  },
+  "BombIcon": {
+    "texture": "World",
+    "position": {"x": 40, "y": 64},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 1
+  },
+  "BaromRight": {
+    "texture": "World",
+    "position": {"x": 0, "y": 90},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "BaromLeft": {
+    "texture": "World",
+    "position": {"x": 80, "y": 90},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "BaromHit": {
+    "texture": "World",
+    "position": {"x": 160, "y": 90},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 5
+  },
+  "OnilRight": {
+    "texture": "World",
+    "position": {"x": 0, "y": 120},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "OnilLeft": {
+    "texture": "World",
+    "position": {"x": 80, "y": 120},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "OnilHit": {
+    "texture": "World",
+    "position": {"x": 160, "y": 120},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 5
+  },
+  "MinvoRight": {
+    "texture": "World",
+    "position": {"x": 0, "y": 150},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "MinvoLeft": {
+    "texture": "World",
+    "position": {"x": 80, "y": 150},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "MinvoHit": {
+    "texture": "World",
+    "position": {"x": 160, "y": 150},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 5
+  },
+  "PassRight": {
+    "texture": "World",
+    "position": {"x": 0, "y": 180},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "PassLeft": {
+    "texture": "World",
+    "position": {"x": 80, "y": 180},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "PassHit": {
+    "texture": "World",
+    "position": {"x": 160, "y": 180},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 5
+  },
+  "AltairRight": {
+    "texture": "World",
+    "position": {"x": 0, "y": 240},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "AltairLeft": {
+    "texture": "World",
+    "position": {"x": 80, "y": 240},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 4
+  },
+  "AltairHit": {
+    "texture": "World",
+    "position": {"x": 160, "y": 240},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 5
+  },
+  "Pontan": {
+    "texture": "World",
+    "position": {"x": 0, "y": 210},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 2
+  },
+  "PontanHit": {
+    "texture": "World",
+    "position": {"x": 40, "y": 210},
+    "frameSize": {"width": 20, "height": 30},
+    "frameCount": 5
+  },
+  "Master": {
+    "texture": "Boss",
+    "position": {"x": 0, "y": 0},
+    "frameSize": {"width": 50, "height": 50},
+    "frameCount": 15
+  },
+  "MasterHit": {
+    "texture": "Boss",
+    "position": {"x": 0, "y": 50},
+    "frameSize": {"width": 50, "height": 50},
+    "frameCount": 7
+  },
+  "FlameCenter": {
+    "texture": "World",
+    "position": {"x": 0, "y": 270},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "FlameUp": {
+    "texture": "World",
+    "position": {"x": 0, "y": 290},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "FlameDown": {
+    "texture": "World",
+    "position": {"x": 0, "y": 310},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "FlameRight": {
+    "texture": "World",
+    "position": {"x": 80, "y": 290},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "FlameLeft": {
+    "texture": "World",
+    "position": {"x": 80, "y": 270},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "FlameVertical": {
+    "texture": "World",
+    "position": {"x": 160, "y": 290},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "FlameHorizontal": {
+    "texture": "World",
+    "position": {"x": 160, "y": 270},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "Range": {
+    "texture": "World",
+    "position": {"x": 0, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "RangeOff": {
+    "texture": "World",
+    "position": {"x": 24, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Capacity": {
+    "texture": "World",
+    "position": {"x": 48, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "CapacityOff": {
+    "texture": "World",
+    "position": {"x": 72, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Speed": {
+    "texture": "World",
+    "position": {"x": 96, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "SpeedOff": {
+    "texture": "World",
+    "position": {"x": 120, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "PassBoxes": {
+    "texture": "World",
+    "position": {"x": 144, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "PassBoxesOff": {
+    "texture": "World",
+    "position": {"x": 168, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Heart": {
+    "texture": "World",
+    "position": {"x": 192, "y": 330},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Clock": {
+    "texture": "World",
+    "position": {"x": 168, "y": 354},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Wall": {
+    "texture": "World",
+    "position": {"x": 24, "y": 378},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Box": {
+    "texture": "World",
+    "position": {"x": 24, "y": 354},
+    "frameSize": {"width": 24, "height": 24},
+    "frameCount": 1
+  },
+  "Door": {
+    "texture": "World",
+    "position": {"x": 0, "y": 402},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 4
+  },
+  "ExitIcon": {
+    "texture": "World",
+    "position": {"x": 40, "y": 402},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 1
+  },
+  "Timer": {
+    "texture": "World",
+    "position": {"x": 0, "y": 446},
+    "frameSize": {"width": 50, "height": 52},
+    "frameCount": 1
+  },
+  "Life": {
+    "texture": "World",
+    "position": {"x": 50, "y": 446},
+    "frameSize": {"width": 45, "height": 50},
+    "frameCount": 1
+  }
+}

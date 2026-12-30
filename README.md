@@ -47,7 +47,7 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.5 | SQLite leaderboard with one-time score migration, medal colors and paging |
 | v2.5.1 | Enemy escape routes and bomb contact fixes |
 | v2.5.2 | Flame tips and overlapping blast animations |
-| v2.6 | Typed resources, sprite atlas and animation tables |
+| v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -63,21 +63,40 @@ Barom wanders. Onil and Altair hunt. Every second Altair on a board guards a sid
 
 Tactical enemies react when a predicted explosion is within 45 simulation ticks (1.5 seconds). A multi-source search finds the nearest refuge. A blocked route or short fuse can still trap an enemy. Ordinary wanderers and Master do not use the escape map.
 
-Edit `Bomberman/Text/enemies.txt` to tune enemy behavior, points, health, speed and animation. The game reads the table when a session starts. Speed is measured in pixels per second. The stage increment is added for each stage after the first. The timeout wave uses code T.
+Edit [enemies.json](Bomberman/assets/config/enemies.json) to tune enemy behavior, points, health, speed and animation. The game reads the file when a session starts. Speed is measured in pixels per second. The stage increment is added for each stage after the first. The timeout wave uses code T.
 
 ## Editing the artwork and animations
 
-The game loads [assets](Bomberman/assets) once at startup. Restart after editing a table or replacing a PNG. Development builds use the data folder recorded by CMake. To run a packaged copy, place both `assets` and `Text` beside the executable. [Legacy artwork and fonts](Bomberman/legacy) stay outside the runtime asset folder.
+The game loads [assets](Bomberman/assets) once at startup. Restart after editing JSON or replacing a PNG. Development builds use the data folder recorded by CMake. To run a packaged copy, place both `assets` and `Text` beside the executable. [Legacy artwork and fonts](Bomberman/legacy) stay outside the runtime asset folder.
 
-**Move a sprite.** In [atlas.txt](Bomberman/assets/textures/atlas.txt), each row names a horizontal strip, its sheet (`World` or `Boss`), the top-left pixel, the size of one frame and the frame count. For example, `Bomb World 0 64 20 20 3` selects three adjacent 20 × 20 frames starting at (0, 64). The renderer scales each frame to its original world size. Editing the strip leaves collision bounds unchanged.
+**Move a sprite.** In [atlas.json](Bomberman/assets/textures/atlas.json), select a sheet (`World` or `Boss`), the top-left pixel, the dimensions of one frame and the number of frames in its horizontal strip. The renderer scales each frame to its original world size. Editing the strip leaves collision bounds unchanged.
 
-**Change playback.** Each multi-frame strip has a row in [clips.txt](Bomberman/assets/animations/clips.txt). The duration covers the whole sequence at 30 ticks per second. For example, `Bomb 24 loop 0 1 2` repeats every 0.8 seconds. Try `Bomb 24 loop 0 1 2 1` for a back-and-forth pulse. Indices start at zero. The `once` mode holds the last frame until the effect ends. The simulation controls fuse and damage lifetimes independently.
+```json
+{
+  "Bomb": {
+    "texture": "World",
+    "position": {"x": 0, "y": 64},
+    "frameSize": {"width": 20, "height": 20},
+    "frameCount": 3
+  }
+}
+```
 
-**Change enemy art.** The final four columns of [enemies.txt](Bomberman/Text/enemies.txt) select body size, right/up artwork, left/down artwork and hit artwork. Custom enemy rows from v2.5 need these columns in place of the old sprite row and animation type.
+**Change playback.** Each multi-frame strip needs a matching entry in [clips.json](Bomberman/assets/animations/clips.json). The duration covers the whole sequence at 30 ticks per second. This example repeats every 0.8 seconds.
+
+```json
+{
+  "Bomb": {"durationTicks": 24, "loop": true, "frames": [0, 1, 2]}
+}
+```
+
+Try `[0, 1, 2, 1]` for a back-and-forth pulse. Indices start at zero. Setting `loop` to `false` holds the last frame until the effect ends. The simulation controls fuse and damage lifetimes independently.
+
+**Change enemy art.** In [enemies.json](Bomberman/assets/config/enemies.json), each level symbol maps to one profile. Use `body` to select the standard or boss size and `sprites` to set the right/up, left/down and hit animations. Sprite names must match the atlas.
 
 ## Development
 
-Use the top-level CMake project for current builds. The original Visual Studio project and bundled Windows libraries are historical files. The last unchanged version of the college project is on branch `v1.0`.
+Use the top-level CMake project for current builds. The repository includes [nlohmann/json 3.12.0](third_party/nlohmann/json.hpp) under its [MIT license](third_party/nlohmann/LICENSE.MIT). The original Visual Studio project and bundled Windows libraries are historical files. The last unchanged version of the college project is on branch `v1.0`.
 
 Run `./tests/run.sh` with CMake and a C++23 compiler to exercise all ten suites without launching the game. The headless build uses SFML vector and rectangle headers and links no SFML libraries. To run the CMake commands directly, use
 

@@ -1,69 +1,68 @@
 #include "infrastructure/Atlas.h"
-#include <algorithm>
+#include "infrastructure/JsonConfig.h"
 #include <fstream>
-#include <sstream>
-#include <stdexcept>
 
 namespace {
-void readTable(const std::filesystem::path& path, auto parse) {
+void readSprites(const std::filesystem::path& path, auto parse) {
     std::ifstream file(path);
     if (!file)
         throw std::runtime_error("Cannot open " + path.string());
-    std::string line;
-    int number = 0;
-    while (std::getline(file, line)) {
-        ++number;
-        std::istringstream row(line);
-        std::string name;
-        if (!(row >> name) || name.starts_with('#'))
-            continue;
-        auto it = std::ranges::find(spriteNames, name);
-        if (it == spriteNames.end() || !parse(it - spriteNames.begin(), row))
-            throw std::runtime_error(path.string() + ":" + std::to_string(number) + " invalid entry " +
-                                     name);
+    const auto data = config::read(file, path.string());
+    for (const auto& [name, value] : data.items()) {
+        try {
+            parse(static_cast<size_t>(config::sprite(name)), value);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(path.string() + " [" + name + "] " + e.what());
+        }
     }
 }
 } // namespace
 
 Atlas::Atlas(const std::filesystem::path& root, const Sizes& sizes) {
-    const auto atlas = root / "textures/atlas.txt";
-    const auto animations = root / "animations/clips.txt";
-    readTable(atlas, [&](size_t i, std::istream& row) {
+    const auto atlas = root / "textures/atlas.json";
+    const auto animations = root / "animations/clips.json";
+    readSprites(atlas, [&](size_t i, const config::Json& entry) {
+        config::fields(entry, {"texture", "position", "frameSize", "frameCount"});
+        const auto& pos = entry.at("position");
+        const auto& dimensions = entry.at("frameSize");
+        config::fields(pos, {"x", "y"});
+        config::fields(dimensions, {"width", "height"});
         auto& clip = clips[i];
         auto& r = clip.strip.rect;
-        std::string sheet, extra;
-        if (clip.count || !(row >> sheet >> r.left >> r.top >> r.width >> r.height >> clip.count) ||
-            row >> extra || clip.count <= 0 || r.width <= 0 || r.height <= 0 || r.left < 0 || r.top < 0)
-            return false;
+        r.left = config::integer(pos.at("x"), "x");
+        r.top = config::integer(pos.at("y"), "y");
+        r.width = config::integer(dimensions.at("width"), "width", 1);
+        r.height = config::integer(dimensions.at("height"), "height", 1);
+        clip.count = config::integer(entry.at("frameCount"), "frameCount", 1);
+        const auto sheet = entry.at("texture").get<std::string>();
         if (sheet == "World")
             clip.strip.texture = TextureId::World;
         else if (sheet == "Boss")
             clip.strip.texture = TextureId::Boss;
         else
-            return false;
+            throw std::runtime_error("Unknown texture " + sheet);
         const auto size = sizes.at(static_cast<size_t>(clip.strip.texture));
-        return r.left + 1LL * r.width * clip.count <= size.x && r.top + 1LL * r.height <= size.y;
+        if (r.left + 1LL * r.width * clip.count > size.x || r.top + 1LL * r.height > size.y)
+            throw std::runtime_error("Sprite strip exceeds texture bounds");
     });
     for (size_t i = 0; i < clips.size(); ++i)
         if (!clips[i].count)
             throw std::runtime_error(atlas.string() + " missing " + std::string(spriteNames[i]));
 
-    readTable(animations, [&](size_t i, std::istream& row) {
+    readSprites(animations, [&](size_t i, const config::Json& entry) {
+        config::fields(entry, {"durationTicks", "loop", "frames"});
         auto& clip = clips[i];
-        std::string mode;
-        int duration;
-        if (!clip.order.empty() || !(row >> duration >> mode) || duration <= 0 ||
-            (mode != "loop" && mode != "once"))
-            return false;
-        clip.duration = duration;
-        clip.loop = mode == "loop";
-        while (row >> std::ws && !row.eof()) {
-            int index;
-            if (!(row >> index) || index < 0 || index >= clip.count)
-                return false;
+        clip.duration = config::integer(entry.at("durationTicks"), "durationTicks", 1);
+        clip.loop = entry.at("loop").get<bool>();
+        const auto& frames = entry.at("frames");
+        if (!frames.is_array() || frames.empty())
+            throw std::runtime_error("Expected a nonempty frames array");
+        for (const auto& frame : frames) {
+            const int index = config::integer(frame, "frame index");
+            if (index >= clip.count)
+                throw std::runtime_error("Frame index exceeds strip bounds");
             clip.order.push_back(index);
         }
-        return !clip.order.empty();
     });
     for (size_t i = 0; i < clips.size(); ++i) {
         auto& clip = clips[i];
