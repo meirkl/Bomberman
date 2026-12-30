@@ -23,6 +23,24 @@ static void repeatedSearch() {
     assert(nav.chase.next[2] == 1);
 }
 
+static void selectiveCache() {
+    BlastMap map;
+    map.width = 7;
+    map.cells.resize(21);
+    Navigation nav;
+    nav.update(map, 8, RIGHT);
+    nav.update(map, 8, UP);
+    assert(nav.chase.builds == 1 && nav.ghost.builds == 1 && nav.escape.builds == 1);
+    assert(nav.ambush.builds == 2 && nav.flank.builds == 2);
+    nav.update(map, 9, UP);
+    assert(nav.chase.builds == 2 && nav.ghost.builds == 2 && nav.escape.builds == 1);
+    map.cells[15].kind = Kind::Box;
+    nav.update(map, 9, UP);
+    assert(nav.escape.builds == 2 && nav.ghostEscape.builds == 1 && nav.ghost.builds == 2);
+    map.cells[16].kind = Kind::Pickup;
+    assert(!nav.update(map, 9, UP));
+}
+
 static void tactics() {
     BlastMap map;
     map.width = 7;
@@ -138,6 +156,7 @@ static void corner(Point incoming, Point outgoing, float speed) {
 
 int main() {
     repeatedSearch();
+    selectiveCache();
     tactics();
     escapeRoutes();
     for (float speed : {3.199968f, 3.599964f, 3.99996f, 7.f}) {
