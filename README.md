@@ -48,6 +48,7 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.5.1 | Enemy escape routes and bomb contact fixes |
 | v2.5.2 | Flame tips and overlapping blast animations |
 | v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
+| v2.7 | Seeded simulation, timed escapes, selective route caches, active tiles, queued blasts, incremental minimap and SQLite paging |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -61,7 +62,7 @@ git switch v1.2
 
 Barom wanders. Onil and Altair hunt. Every second Altair on a board guards a side exit ahead of the player. Minvo aims up to three tiles ahead. Pass avoids nearby players. Pontan can cross boxes. Master retains its original movement and multiple lives.
 
-Tactical enemies react when a predicted explosion is within 45 simulation ticks (1.5 seconds). A multi-source search finds the nearest refuge. A blocked route or short fuse can still trap an enemy. Ordinary wanderers and Master do not use the escape map.
+Tactical enemies avoid predicted blasts immediately. At tile centers, they compare travel time and body clearance against each blast deadline. They can wait for a flame to expire or take a longer path. When multiple blasts cross a tile, the planner conservatively treats the time between the first blast and the last flame as dangerous. A blocked route or short fuse can still trap an enemy. Ordinary wanderers and Master do not use the escape map.
 
 Edit [enemies.json](Bomberman/assets/config/enemies.json) to tune enemy behavior, points, health, speed and animation. The game reads the file when a session starts. Speed is measured in pixels per second. The stage increment is added for each stage after the first. The timeout wave uses code T.
 
@@ -93,6 +94,14 @@ The game loads [assets](Bomberman/assets) once at startup. Restart after editing
 Try `[0, 1, 2, 1]` for a back-and-forth pulse. Indices start at zero. Setting `loop` to `false` holds the last frame until the effect ends. The simulation controls fuse and damage lifetimes independently.
 
 **Change enemy art.** In [enemies.json](Bomberman/assets/config/enemies.json), each level symbol maps to one profile. Use `body` to select the standard or boss size and `sprites` to set the right/up, left/down and hit animations. Sprite names must match the atlas.
+
+## Reproducing a run
+
+The game prints its seed in the terminal. Set `BOMBERMAN_SEED` to an unsigned 32-bit integer to repeat the random streams. Use the same build, level data and inputs on the same ticks. The seed alone does not record player inputs.
+
+```sh
+BOMBERMAN_SEED=2015 ./Play\ Bomberman.command
+```
 
 ## Development
 
@@ -126,3 +135,15 @@ Compare the [original class diagram in Mermaid](docs/original.md) with the curre
 | `src/infrastructure` | SQLite score storage, resource loading, level files and enemy definitions |
 
 The app converts keyboard events to `Input` and calls `Simulation::step` once per active tick. Outcomes signal a retry, level change, win or loss. Rendering and audio read the resulting state. See `tests/SimulationTests.cpp` for real-level examples and `tests/CampaignTests.cpp` for a small two-stage fixture.
+
+### Simulation benchmark
+
+From the repository root on macOS, run these commands after the initial build.
+
+```sh
+./tests/run.sh
+.mac-build/tools/cmake/data/bin/cmake --build .mac-build/headless --target Benchmarks
+(cd Bomberman && ../.mac-build/headless/Benchmarks)
+```
+
+Each stage runs 80 seeded openings of 120 ticks. Timing excludes loading the level and drawing frames. Separate 64 × 64 synthetic tests include copying a fresh board and forecasting 5, 100 or 500 bombs. Compare repeated release builds on the same machine.

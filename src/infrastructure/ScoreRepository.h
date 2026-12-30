@@ -29,5 +29,6 @@ class ScoreRepository {
     ScoreRepository();
     ScoreRepository(const std::filesystem::path& database, const std::filesystem::path& legacy);
     void save(const ScoreRow& row);
-    std::vector<ScoreRow> ranked() const;
+    size_t count() const;
+    std::vector<ScoreRow> ranked(size_t limit, size_t offset = 0) const;
 };

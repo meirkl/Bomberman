@@ -11,25 +11,21 @@ sf::Vector2f Tile::getPosition() const {
 bool Tile::isEmpty() const {
     return !m_staticObject;
 }
-void Tile::setObject(std::unique_ptr<StaticObject>&& object) {
-    if (!dynamic_cast<HardBrick*>(m_staticObject.get()))
-        m_staticObject = std::move(object);
-}
 StaticObject* Tile::getObject() const {
     return m_staticObject.get();
 }
 sf::FloatRect Tile::getRect() const {
     return m_rect;
 }
-void Tile::update() {
+void Tile::update(std::mt19937& random) {
     if (m_staticObject) {
         if (auto flame = dynamic_cast<Explosion*>(m_staticObject.get()))
             flame->tick();
         if (m_staticObject->isExpired()) {
             auto explosion = dynamic_cast<Explosion*>(m_staticObject.get());
-            if (explosion && explosion->bombOrigin() && isPrime(randomInt(1, 100))) {
+            if (explosion && explosion->bombOrigin() && isPrime(randomInt(random, 1, 100))) {
                 const auto p = explosion->getPosition();
-                switch (randomInt(0, 5)) {
+                switch (randomInt(random, 0, 5)) {
                 case 0:
                     m_staticObject = std::make_unique<Skate>(p);
                     break;

@@ -13,7 +13,7 @@ void Enemies::tryToMove(const sf::Vector2f& offset) {
     if (!m_explode) {
         m_previousPosition = getPosition();
         if (--m_directionTicks <= 0) {
-            m_direction = static_cast<Direction>(randomInt(1, 4));
+            m_direction = static_cast<Direction>(randomInt(navigation.random, 1, 4));
             m_directionTicks = 120;
         }
 
@@ -37,7 +37,7 @@ void Enemies::tryToMove(const sf::Vector2f& offset) {
 void Enemies::collideWithBrick() {
     navigation.destination = -1;
     setPosition(m_previousPosition);
-    m_direction = static_cast<Direction>(randomInt(1, 4, {m_direction}));
+    m_direction = static_cast<Direction>(randomInt(navigation.random, 1, 4, m_direction));
 }
 void Enemies::collideWithDoor() {
     collideWithBrick();

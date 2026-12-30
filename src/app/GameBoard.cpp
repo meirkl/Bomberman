@@ -1,12 +1,28 @@
 #include "app/GameBoard.h"
+#include <charconv>
+#include <cstdlib>
+#include <iostream>
 #include "rendering/Renderer.h"
 #include "rendering/DebugOverlay.h"
 #include "infrastructure/ResourceManager.h"
 #include "gameplay/DynamicObject.h"
 #include "app/Score.h"
 
+static uint32_t gameSeed() {
+    if (const char* value = std::getenv("BOMBERMAN_SEED")) {
+        uint32_t seed;
+        auto end = value + std::char_traits<char>::length(value);
+        auto result = std::from_chars(value, end, seed);
+        if (result.ec == std::errc{} && result.ptr == end)
+            return seed;
+        std::cerr << "Invalid BOMBERMAN_SEED, using a random seed\n";
+    }
+    return std::random_device{}();
+}
+
 GameBoard::GameBoard(sf::RenderWindow& window, ResourceManager& assets)
-    : Executable(window, assets), layout(makeLayout()) {
+    : Executable(window, assets), game(1, gameSeed()), layout(makeLayout()) {
+    std::clog << "Game seed " << game.seed() << '\n';
     loadLevel();
 }
 
@@ -56,6 +72,7 @@ void GameBoard::showStageEntry() {
 }
 
 void GameBoard::loadLevel() {
+    hud.resetTerrain();
     input = {};
     layout = makeLayout();
     layout.follow(game.player().collisionCenter(), true);

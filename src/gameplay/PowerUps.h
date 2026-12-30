@@ -3,6 +3,7 @@
 class PowerUps : public StaticObject {
 
   public:
+    TileKind kind() const final { return TileKind::Pickup; }
     PowerUps(SpriteId id, const sf::Vector2f& position);
     virtual ~PowerUps() = default;
 

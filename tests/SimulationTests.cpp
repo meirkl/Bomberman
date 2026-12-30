@@ -16,15 +16,43 @@ static void escapePlacedBomb() {
     for (int tick = 1; tick < 90; ++tick)
         game.step({tick < 30 ? LEFT : STAND, false});
     assert(game.state().detonated);
+    assert(game.grid().activeTiles().contains(start));
+    assert(game.grid().at(start).kind() == TileKind::Flame);
+    assert(std::ranges::find(game.grid().changes(), start) != game.grid().changes().end());
     assert(!enemy.dying());
     assert(game.blasts().cells.at(game.grid().index(enemy.collisionCenter())).kind !=
            BlastMap::Kind::Flame);
     for (int tick = 0; tick < 24; ++tick)
         game.step();
     assert(!enemy.dying());
+    assert(game.grid().at(start).kind() != TileKind::Flame);
+    assert(game.blasts().affected.empty());
+    for (const auto& cell : game.blasts().cells)
+        assert(cell.ticks == BlastMap::safe() && cell.clearAt == 0);
+    for (int index : game.grid().activeTiles())
+        assert(game.grid().at(index).kind() == TileKind::Pickup);
+}
+
+static void seededGames() {
+    Simulation a(3, 2015), b(3, 2015), other(3, 71);
+    bool diverged = false;
+    for (int i = 0; i < 300; ++i) {
+        const Input input{STAND, i % 130 == 0};
+        auto outcome = a.step(input);
+        other.step(input);
+        assert(outcome == b.step(input));
+        assert(a.state().score == b.state().score && a.state().lives == b.state().lives);
+        assert(a.enemies().size() == b.enemies().size());
+        for (size_t j = 0; j < a.enemies().size(); ++j)
+            assert(a.enemies()[j]->getPosition() == b.enemies()[j]->getPosition());
+        if (!a.enemies().empty() && !other.enemies().empty())
+            diverged |= a.enemies().front()->getPosition() != other.enemies().front()->getPosition();
+    }
+    assert(diverged);
 }
 
 int main() {
+    seededGames();
     escapePlacedBomb();
     for (size_t stage : {1, 2, 3}) {
         Simulation game(stage);
@@ -44,6 +72,9 @@ int main() {
         for (int n = 0; n < 89; n++)
             game.step();
         assert(game.state().detonated);
+        assert(game.grid().activeTiles().contains(cell));
+        assert(game.grid().at(cell).kind() == TileKind::Flame);
+        assert(std::ranges::find(game.grid().changes(), cell) != game.grid().changes().end());
         assert(game.blasts().cells.at(cell).kind == BlastMap::Kind::Flame);
         game.step();
         assert(game.player().dying());
@@ -72,7 +103,7 @@ int main() {
     resolveContacts(grid, r);
     assert(r.dying() == 60);
     s.lives = 1;
-    grid.at(0).setObject(std::make_unique<Heart>(sf::Vector2f{}));
+    grid.set(0, std::make_unique<Heart>(sf::Vector2f{}));
     resolveContacts(grid, r);
     assert(s.lives == 1);
     std::cout << "Three stages, bombs, pause, respawn, pickups and collision passed\n";

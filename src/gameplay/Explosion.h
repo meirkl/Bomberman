@@ -5,11 +5,12 @@
 class Explosion final : public StaticObject {
     // A newer blast can cross an older one before the first animation ends.
     std::array<int, HORIZONTAL_EXPLOSION + 1> lifetimes{};
-    static constexpr int duration = 24;
+    static constexpr int duration = flameDuration;
     int m_ticks = duration;
     bool m_origin;
 
   public:
+    TileKind kind() const final { return TileKind::Flame; }
     bool bombOrigin() const { return m_origin; }
     Explosion(ExplosionID shape, sf::Vector2f position, bool origin = false);
     void add(ExplosionID shape, bool origin = false);

@@ -9,24 +9,29 @@ static bool walkable(Kind kind) {
 bool Navigation::update(const BlastMap& map, int player, Direction facing) {
     if (player < 0 || player >= int(map.cells.size()))
         return false;
-    bool changed = player != chase.goal || facing != heading || width != map.width ||
-                   terrain.size() != map.cells.size();
+    const bool resized = width != map.width || terrain.size() != map.cells.size();
+    bool regularChanged = resized, ghostChanged = resized;
     terrain.resize(map.cells.size());
-    for (size_t i = 0; i < terrain.size(); ++i) {
-        auto key = static_cast<unsigned char>(int(map.cells[i].kind) * 2 + urgent(map.cells[i]));
-        if (terrain[i] != key)
-            changed = true;
-        terrain[i] = key;
-    }
-    if (!changed)
-        return false;
-    width = map.width;
-    heading = facing;
     auto open = [&](int i) { return walkable(map.cells[i].kind); };
     auto ghostOpen = [&](int i) { return open(i) || map.cells[i].kind == Kind::Box; };
     auto safe = [&](int i) { return open(i) && !urgent(map.cells[i]); };
-    chase.build(map, {player}, safe);
-    ghost.build(map, {player}, [&](int i) { return ghostOpen(i) && !urgent(map.cells[i]); });
+    auto ghostSafe = [&](int i) { return ghostOpen(i) && !urgent(map.cells[i]); };
+    // Track passability independently. A box turning into floor affects only regular enemies.
+    for (size_t i = 0; i < terrain.size(); ++i) {
+        const unsigned char key = open(i) | (safe(i) << 1) | (ghostOpen(i) << 2) | (ghostSafe(i) << 3);
+        const auto diff = terrain[i] ^ key;
+        regularChanged |= (diff & 3) != 0;
+        ghostChanged |= (diff & 12) != 0;
+        terrain[i] = key;
+    }
+    if (!regularChanged && !ghostChanged && player == chase.goal && facing == heading)
+        return false;
+    width = map.width;
+    heading = facing;
+    if (regularChanged || chase.goal != player)
+        chase.build(map, {player}, safe);
+    if (ghostChanged || ghost.goal != player)
+        ghost.build(map, {player}, ghostSafe);
 
     // Look ahead only as far as the player can walk without hitting a wall.
     int ahead = player;
@@ -36,7 +41,8 @@ bool Navigation::update(const BlastMap& map, int player, Direction facing) {
             break;
         ahead = j;
     }
-    ambush.build(map, {ahead}, safe);
+    if (regularChanged || ambush.goal != ahead)
+        ambush.build(map, {ahead}, safe);
 
     // Guard a side exit along the player's projected route.
     int exit = ahead;
@@ -48,18 +54,22 @@ bool Navigation::update(const BlastMap& map, int player, Direction facing) {
             break;
         }
     }
-    flank.build(map, {exit}, safe);
+    if (regularChanged || flank.goal != exit)
+        flank.build(map, {exit}, safe);
 
     // Multi-source BFS routes endangered cells to the closest refuge.
-    std::vector<int> refuge, ghostRefuge;
-    for (int i = 0; i < int(terrain.size()); ++i) {
-        if (safe(i))
-            refuge.push_back(i);
-        if (ghostOpen(i) && !urgent(map.cells[i]))
-            ghostRefuge.push_back(i);
-    }
-    ghostEscape.build(map, std::move(ghostRefuge), ghostOpen);
-    escape.build(map, std::move(refuge), open);
+    auto rebuildEscape = [&](Routes& routes, auto refuge, auto passable) {
+        std::vector<int> starts;
+        starts.reserve(terrain.size());
+        for (int i = 0; i < int(terrain.size()); ++i)
+            if (refuge(i))
+                starts.push_back(i);
+        routes.build(map, std::move(starts), passable);
+    };
+    if (regularChanged)
+        rebuildEscape(escape, safe, open);
+    if (ghostChanged)
+        rebuildEscape(ghostEscape, ghostSafe, ghostOpen);
     return true;
 }
 
@@ -119,5 +129,5 @@ int SmartEnemy::choose(const Navigation& nav, const BlastMap& map, int i) const 
         return *std::max_element(options.begin(), options.end(), [&](int a, int b) {
             return nav.chase.distance[a] < nav.chase.distance[b];
         });
-    return options[randomInt(0, int(options.size()) - 1)];
+    return options[randomInt(random, 0, int(options.size()) - 1)];
 }

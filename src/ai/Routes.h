@@ -5,9 +5,11 @@
 struct Routes {
     std::vector<int> next, distance;
     int goal = -1;
+    unsigned builds = 0;
 
     template <class Passable>
     void build(const BlastMap& map, std::vector<int> queue, Passable passable) {
+        ++builds;
         goal = queue.empty() ? -1 : queue.front();
         next.assign(map.cells.size(), -1);
         distance.assign(map.cells.size(), -1);
@@ -33,5 +35,5 @@ struct Navigation {
     int width = 0;
     Direction heading = STAND;
     bool update(const BlastMap& map, int player, Direction facing);
-    static bool urgent(const BlastMap::Cell& c) { return c.ticks <= 45; }
+    static bool urgent(const BlastMap::Cell& c) { return c.ticks < BlastMap::safe(); }
 };

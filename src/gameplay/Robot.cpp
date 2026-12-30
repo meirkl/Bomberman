@@ -1,6 +1,7 @@
 #include "gameplay/Robot.h"
 #include "core/Utilities.h"
 #include "gameplay/Bomb.h"
+#include "core/Grid.h"
 
 Robot::Robot(const sf::Vector2f& position, Session& session)
     : DynamicObject(SpriteId::Idle, position, {50, 75}), m_session(session), m_canMove(true),
@@ -82,9 +83,10 @@ void Robot::collideWithPotion(Potion& power) {
         m_session.upgrades[3] = true;
     }
 }
-void Robot::dropBomb(Tile* tile) {
+void Robot::dropBomb(Grid& grid) {
+    auto tile = grid.find(collisionCenter());
     if (m_canMove && m_bombStack && tile && tile->isEmpty()) {
-        tile->setObject(std::make_unique<Bomb>(tile->getPosition()));
+        grid.set(grid.index(collisionCenter()), std::make_unique<Bomb>(tile->getPosition()));
         m_bombStack -= 1;
     }
 }

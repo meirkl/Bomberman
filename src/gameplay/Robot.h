@@ -4,6 +4,7 @@
 #include "core/Session.h"
 
 #include <SFML/System/Vector2.hpp>
+class Grid;
 class Robot : public DynamicObject {
   public:
     static constexpr int deathTicks = 60;
@@ -22,7 +23,7 @@ class Robot : public DynamicObject {
     void collideWithHeart(Heart& power) const;
     void collideWithClock(Clock& power) const;
     void collideWithPotion(Potion& power);
-    void dropBomb(Tile* tile);
+    void dropBomb(Grid& grid);
     void returnBomb();
     void protect() { m_shieldTicks = 60; }
     bool protectedNow() const { return m_shieldTicks > 0; }

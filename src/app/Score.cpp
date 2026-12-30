@@ -191,7 +191,7 @@ namespace {
 constexpr size_t perPage = 6;
 
 void leaderboard(const ResourceManager& resources, sf::RenderTarget& t, P size,
-                 const std::vector<ScoreRow>& rows, size_t page, bool failed) {
+                 const std::vector<ScoreRow>& rows, size_t page, size_t pages, bool failed) {
     const float scale = std::min(size.x / 1380, size.y / 1000);
     const auto extent = size / scale;
     // Offset the results trophy into the header.
@@ -211,7 +211,7 @@ void leaderboard(const ResourceManager& resources, sf::RenderTarget& t, P size,
         return;
     }
     const size_t first = page * perPage;
-    const size_t count = std::min(perPage, rows.size() - first);
+    const size_t count = rows.size();
     const float height = 108 + 86 * count;
     panel(t, {90, 298, 1200, height}, 30, ink, {3, 7, 17});
     panel(t, {90, 288, 1200, height}, 30, {89, 121, 179}, {39, 62, 106});
@@ -222,7 +222,7 @@ void leaderboard(const ResourceManager& resources, sf::RenderTarget& t, P size,
     text("SCORE", 1128, 333, 22, sky);
     const C medals[] = {gold, {201, 222, 250}, {255, 166, 108}};
     for (size_t i = 0; i < count; ++i) {
-        const auto& row = rows[first + i];
+        const auto& row = rows[i];
         const float y = 411 + 86 * i;
         const auto rank = first + i;
         const C accent = rank < 3 ? medals[rank] : sky;
@@ -242,7 +242,6 @@ void leaderboard(const ResourceManager& resources, sf::RenderTarget& t, P size,
         auto points = formatted(row.points);
         text(points, 1128, y, std::min(34.f, 365.f / points.size()), rank == 0 ? gold : white);
     }
-    const auto pages = (rows.size() + perPage - 1) / perPage;
     if (pages > 1)
         text(std::format("Page {} of {}      /      Arrow keys or scroll", page + 1, pages), 690, 953,
              23, sky);
@@ -255,14 +254,24 @@ void leaderboard(const ResourceManager& resources, sf::RenderTarget& t, P size,
 void HighScore::run() {
     std::vector<ScoreRow> rows;
     bool failed = false;
-    try {
-        rows = ScoreRepository().ranked();
-    } catch (const std::exception& e) {
-        std::cerr << "Cannot load scores: " << e.what() << '\n';
-        failed = true;
-    }
-    size_t page = 0;
-    showUntilBack([&](P size) { leaderboard(resources, m_window, size, rows, page, failed); },
+    size_t page = 0, pages = 0;
+    std::optional<ScoreRepository> scores;
+    auto load = [&] {
+        try {
+            if (!scores) {
+                scores.emplace();
+                pages = (scores->count() + perPage - 1) / perPage;
+            }
+            rows = scores->ranked(perPage, page * perPage);
+        } catch (const std::exception& e) {
+            std::cerr << "Cannot load scores: " << e.what() << '\n';
+            rows.clear();
+            pages = page = 0;
+            failed = true;
+        }
+    };
+    load();
+    showUntilBack([&](P size) { leaderboard(resources, m_window, size, rows, page, pages, failed); },
                   [&](const sf::Event& e) {
                       int direction = 0;
                       if (e.type == sf::Event::MouseWheelScrolled)
@@ -275,12 +284,13 @@ void HighScore::run() {
                           if (e.key.code == K::Left || e.key.code == K::Up || e.key.code == K::PageUp)
                               direction = -1;
                       }
-                      if (direction > 0 && (page + 1) * perPage < rows.size())
+                      if (direction > 0 && page + 1 < pages)
                           ++page;
                       else if (direction < 0 && page > 0)
                           --page;
                       else
                           return false;
+                      load();
                       return true;
                   });
 }

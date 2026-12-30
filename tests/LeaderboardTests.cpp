@@ -14,16 +14,24 @@ int main() {
                              "1/1/2025 Zoë - A - 100\n2/1/2025 B - 100\n"
                              "3/1/2025 C - 54100\n";
     const auto bytes = fs::file_size(legacy);
-    auto rows = ScoreRepository(db, legacy).ranked();
+    auto rows = ScoreRepository(db, legacy).ranked(6);
     assert(rows.size() == 4 && rows[0].points == 54100 && !rows[0].stats);
     assert(rows[1].name == "Zoë - A" && rows[2].name == "B");
     assert(rows[3].date == "29/6/2017" && rows[3].name == "one has no name" && rows[3].points == 0);
     ScoreRepository(db, legacy).save({"1/2/2026", "O'Brien", 54100, RunStats{3, 10302, true}});
-    rows = ScoreRepository(db, legacy).ranked();
+    rows = ScoreRepository(db, legacy).ranked(6);
     assert(rows.size() == 5 && rows[1].name == "O'Brien" && rows[1].stats);
     assert(rows[1].stats->won && rows[1].stats->stage == 3 && rows[1].stats->ticks == 10302);
+    {
+        ScoreRepository scores(db, legacy);
+        assert(scores.count() == 5);
+        assert(scores.ranked(1, 1).at(0).name == "O'Brien");
+        assert(scores.ranked(2, 2).at(1).name == "B");
+        assert(scores.ranked(2, 4).size() == 1 && scores.ranked(2, 5).empty());
+        assert(scores.ranked(0).empty());
+    }
     assert(fs::file_size(legacy) == bytes);
-    assert(ScoreRepository(dir / "new.db", dir / "missing").ranked().empty());
+    assert(ScoreRepository(dir / "new.db", dir / "missing").ranked(6).empty());
     if constexpr (sizeof(size_t) == 8) {
         std::ofstream(legacy, std::ios::app) << "1/1/2015 overflow - 18446744073709551615\n";
         try {
@@ -32,7 +40,7 @@ int main() {
         } catch (const std::overflow_error&) {
         }
         fs::resize_file(legacy, bytes);
-        assert(ScoreRepository(dir / "retry.db", legacy).ranked().size() == 4);
+        assert(ScoreRepository(dir / "retry.db", legacy).ranked(6).size() == 4);
     }
     fs::remove_all(dir);
 }

@@ -1,7 +1,7 @@
 #include "core/Simulation.h"
 #include "gameplay/Collision.h"
 
-Simulation::Simulation(size_t stage) {
+Simulation::Simulation(size_t stage, uint32_t seed) : initialSeed(seed), random(seed) {
     m_session.stage = stage;
     loadLevel();
 }
@@ -25,12 +25,16 @@ Outcome Simulation::step(Input input) {
         loadLevel();
         return Outcome::Advanced;
     }
+    // Carry end-of-tick expirations into the next forecast snapshot.
+    for (int i : m_tiles.changes())
+        m_blast.cells[i] = {m_tiles.at(i).kind()};
+    m_tiles.beginTick();
     if (m_session.remaining == 0 && !m_flood)
         floodWithEnemies();
     if (m_enemies.empty() && !m_door)
         createExit();
     if (input.bomb)
-        m_robot->dropBomb(m_tiles.find(m_robot->collisionCenter()));
+        m_robot->dropBomb(m_tiles);
     moveRobot(input.direction);
     explodeBombs();
     m_nav.update(m_blast, m_tiles.index(m_robot->collisionCenter()), input.direction);
@@ -41,8 +45,7 @@ Outcome Simulation::step(Input input) {
         m_session.score += enemy->getScore();
         return true;
     });
-    for (auto& tile : m_tiles)
-        tile.update();
+    m_tiles.update(random);
     return Outcome::Playing;
 }
 
@@ -53,22 +56,23 @@ void Simulation::createExit() {
             options.push_back(&tile);
     if (options.empty())
         return;
-    auto tile = options[randomInt(0, int(options.size()) - 1)];
-    tile->setObject(std::make_unique<Door>(tile->getPosition()));
+    auto tile = options[randomInt(random, 0, int(options.size()) - 1)];
+    m_tiles.set(m_tiles.index(tile->getPosition()), std::make_unique<Door>(tile->getPosition()));
     m_door = true;
 }
 
 void Simulation::floodWithEnemies() {
     m_flood = true;
-    int count = randomInt(10, 20);
+    int count = randomInt(random, 10, 20);
     std::vector<sf::Vector2f> options;
     for (auto& tile : m_tiles)
         if (tile.isEmpty())
             options.push_back(tile.getPosition());
     while (count-- && !options.empty()) {
-        auto i = randomInt(0, int(options.size()) - 1);
+        auto i = randomInt(random, 0, int(options.size()) - 1);
         m_enemies.push_back(
             std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], m_session.stage));
+        m_enemies.back()->navigation.random.seed(random());
         options[i] = options.back();
         options.pop_back();
     }
@@ -82,12 +86,13 @@ void Simulation::loadLevel() {
     m_robot = std::move(level->player);
 
     m_enemies = std::move(level->enemies);
+    for (auto& enemy : m_enemies)
+        enemy->navigation.random.seed(random());
 
     m_tiles = std::move(level->tiles);
 
     m_flood = false;
-    m_door =
-        std::ranges::any_of(m_tiles, [](const Tile& t) { return dynamic_cast<Door*>(t.getObject()); });
+    m_door = std::ranges::any_of(m_tiles, [](const Tile& t) { return t.kind() == TileKind::Door; });
     m_blast = {};
     m_nav = {};
 }
@@ -119,7 +124,7 @@ void Simulation::moveRobot(Direction m_robotDirection) {
         const int neighbor = m_blast.neighbor(current, m_robotDirection);
         if (neighbor >= 0) {
             auto next = &m_tiles.at(neighbor);
-            if (next && !dynamic_cast<Brick*>(next->getObject())) {
+            if (next->kind() != TileKind::Wall && next->kind() != TileKind::Box) {
                 const auto r = tile->getRect();
                 const auto delta = sf::Vector2f(r.left + r.width / 2, r.top + r.height / 2) -
                                    m_robot->collisionCenter();
@@ -157,7 +162,7 @@ void Simulation::moveEnemies() {
         } else {
             const auto center = enemy->collisionCenter();
             const auto delta = ai.nextStep(m_nav, m_blast, m_tiles.index(center), center, Grid::side,
-                                           enemy->speed() * dt);
+                                           enemy->speed() * dt, enemy->getGlobalBounds().width / 2);
             enemy->steer(delta);
         }
         resolveContacts(m_tiles, *enemy);
@@ -166,28 +171,25 @@ void Simulation::moveEnemies() {
 
 void Simulation::explodeBombs() {
     using Kind = BlastMap::Kind;
-    m_blast.width = int(m_tiles.width());
-    m_blast.cells.clear();
-    for (auto& tile : m_tiles) {
-        auto obj = tile.getObject();
-        BlastMap::Cell cell;
-        if (auto bomb = dynamic_cast<Bomb*>(obj)) {
-            cell.kind = Kind::Bomb;
-            cell.ticks = bomb->tick();
-        } else if (dynamic_cast<HardBrick*>(obj))
-            cell.kind = Kind::Wall;
-        else if (dynamic_cast<SoftBrick*>(obj))
-            cell.kind = Kind::Box;
-        else if (dynamic_cast<Door*>(obj))
-            cell.kind = Kind::Door;
-        else if (dynamic_cast<Explosion*>(obj))
-            cell.kind = Kind::Flame;
-        else if (obj)
-            cell.kind = Kind::Pickup;
-        m_blast.cells.push_back(cell);
+    if (m_blast.cells.empty()) {
+        m_blast.width = m_tiles.width();
+        for (const auto& tile : m_tiles)
+            m_blast.cells.push_back({tile.kind()});
     }
-    m_blast.forecast(int(m_robot->getBombRadius()));
-    for (int i = 0; i < int(m_blast.cells.size()); ++i) {
+    for (int i : m_blast.affected)
+        m_blast.cells[i] = {m_tiles.at(i).kind()};
+    for (int i : m_tiles.changes())
+        m_blast.cells[i] = {m_tiles.at(i).kind()};
+    for (int i : m_tiles.activeTiles()) {
+        const auto& tile = m_tiles.at(i);
+        auto& cell = m_blast.cells[i];
+        if (cell.kind == Kind::Bomb)
+            cell.ticks = static_cast<Bomb*>(tile.getObject())->tick();
+        if (cell.kind == Kind::Flame)
+            cell.clearAt = static_cast<Explosion*>(tile.getObject())->remaining();
+    }
+    m_blast.forecast(int(m_robot->getBombRadius()), m_tiles.activeTiles());
+    for (int i : m_blast.affected) {
         auto& cell = m_blast.cells[i];
         if (cell.ticks != 0)
             continue;
@@ -199,8 +201,8 @@ void Simulation::explodeBombs() {
         if (auto flame = dynamic_cast<Explosion*>(tile.getObject()))
             flame->add(cell.shape);
         else
-            tile.setObject(
-                std::make_unique<Explosion>(cell.shape, tile.getPosition(), cell.kind == Kind::Bomb));
+            m_tiles.set(
+                i, std::make_unique<Explosion>(cell.shape, tile.getPosition(), cell.kind == Kind::Bomb));
         cell.kind = Kind::Flame;
     }
 }
