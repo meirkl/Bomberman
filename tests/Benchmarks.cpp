@@ -6,7 +6,8 @@ using BenchClock = std::chrono::steady_clock;
 
 int main() {
     // Exclude file loading and rendering. Repeat the same opening on each stage.
-    for (int stage : {1, 2, 3}) {
+    const LevelLoader campaign;
+    for (size_t stage = 1; stage <= campaign.count(); ++stage) {
         BenchClock::duration elapsed{};
         int ticks = 0;
         for (int run = 0; run < 80; ++run) {

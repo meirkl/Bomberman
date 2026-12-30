@@ -14,5 +14,5 @@ class Hud {
     void resetTerrain() { terrain.clear(); }
     void draw(const ResourceManager& resources, sf::RenderTarget&, const Simulation&, const GameLayout&);
     void title(const ResourceManager& resources, sf::RenderWindow&, const GameLayout&,
-               const std::string&);
+               const Simulation&);
 };

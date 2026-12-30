@@ -189,11 +189,18 @@ void Hud::draw(const ResourceManager& resources, sf::RenderTarget& t, const Simu
 }
 
 void Hud::title(const ResourceManager& resources, sf::RenderWindow& t, const GameLayout& l,
-                const std::string& message) {
+                const Simulation& game) {
     t.clear({6, 12, 28});
     canvas(t, l);
-    card(t, {l.width / 2 - 320, 415, 640, 170});
-    arcade::label(resources.uiFont(), t, l.scale, message, l.width / 2, 500, 64, gold, true);
+    const auto& stage = game.stageInfo();
+    const float center = l.width / 2;
+    card(t, {center - 320, 375, 640, 250});
+    arcade::label(resources.uiFont(), t, l.scale,
+                  std::format("{} {:02} / {:02}", game.practicing() ? "PRACTICE" : "STAGE",
+                              game.state().stage, game.stageCount()),
+                  center, 430, 26, sky, true);
+    arcade::label(resources.uiFont(), t, l.scale, stage.name, center, 497, 60, gold, true);
+    arcade::label(resources.uiFont(), t, l.scale, stage.difficulty, center, 567, 30, white, true);
     t.display();
     sf::sleep(sf::seconds(2.f));
 }

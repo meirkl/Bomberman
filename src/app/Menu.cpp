@@ -1,5 +1,7 @@
 #include "app/Menu.h"
 #include "app/GameBoard.h"
+#include "app/LevelSelect.h"
+#include <iostream>
 #include "infrastructure/ResourceManager.h"
 
 namespace {
@@ -24,14 +26,23 @@ void Menu::show() {
     view.setViewport({0, (1 - height) / 2, 1, height});
     window.setView(view);
     arcade::artwork(window, resources.texture(TextureId::Menu), layout);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < MenuLayout::rows; i++)
         arcade::button(resources.uiFont(), window, layout, arcade::Action(i), layout.row(i), focus[i],
-                       pressed == i);
+                       pressed == i, unlocked);
     arcade::legend(resources.uiFont(), window, layout);
     window.display();
 }
 
+void Menu::refreshProgress() {
+    try {
+        unlocked = continueStage(LevelLoader{}, ScoreRepository().records());
+    } catch (const std::exception& e) {
+        std::cerr << "Cannot load progress: " << e.what() << '\n';
+    }
+}
+
 void Menu::activate() {
+    refreshProgress();
     using K = sf::Keyboard;
     sf::Clock clock;
     bool animate = false;
@@ -59,9 +70,9 @@ void Menu::activate() {
                 pressed = -1;
                 auto key = e.key.code;
                 if (key == K::Up || key == K::W)
-                    selected = (selected + 3) % 4;
+                    selected = (selected + MenuLayout::rows - 1) % MenuLayout::rows;
                 if (key == K::Down || key == K::S || key == K::Tab)
-                    selected = (selected + 1) % 4;
+                    selected = (selected + 1) % MenuLayout::rows;
                 if (key == K::Enter || key == K::Space)
                     action = selected;
                 if (key == K::Escape)
@@ -92,7 +103,7 @@ void Menu::activate() {
         }
         float step = clock.restart().asSeconds() / 0.14f;
         animate = false;
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < MenuLayout::rows; ++i) {
             float target = i == selected ? 1.f : 0.f;
             focus[i] += std::clamp(target - focus[i], -step, step);
             if (focus[i] != target)
@@ -105,7 +116,12 @@ void Menu::performAction(int index) {
     resources.playSound(SoundId::Click);
     switch (index) {
     case arcade::Play:
-        GameBoard(window, resources).run();
+    case arcade::Continue:
+        GameBoard(window, resources, index == arcade::Play ? 1 : unlocked).run();
+        refreshProgress();
+        break;
+    case arcade::Levels:
+        LevelSelect(window, resources).run();
         break;
     case arcade::Scores:
         HighScore(window, resources).run();

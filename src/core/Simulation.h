@@ -6,9 +6,12 @@ struct Input {
     bool bomb = false;
 };
 
+enum class RunMode { Campaign, Practice };
+
 enum class Outcome { Playing, Restarted, Advanced, Lost, Won };
 
 class Simulation {
+    RunMode mode;
     uint32_t initialSeed;
     std::mt19937 random;
     Outcome terminal = Outcome::Playing;
@@ -29,7 +32,11 @@ class Simulation {
     void floodWithEnemies();
 
   public:
-    explicit Simulation(size_t stage = 1, uint32_t seed = std::random_device{}());
+    explicit Simulation(size_t stage = 1, uint32_t seed = std::random_device{}(),
+                        RunMode mode = RunMode::Campaign);
+    bool practicing() const { return mode == RunMode::Practice; }
+    const StageInfo& stageInfo() const { return m_loader.stage(m_session.stage); }
+    size_t stageCount() const { return m_loader.count(); }
     uint32_t seed() const { return initialSeed; }
     Simulation(const Simulation&) = delete;
     Simulation& operator=(const Simulation&) = delete;

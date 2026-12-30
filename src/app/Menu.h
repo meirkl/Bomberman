@@ -8,7 +8,9 @@ class Menu {
     ResourceManager resources;
     int selected = 0;
     int pressed = -1;
-    std::array<float, 4> focus{1, 0, 0, 0};
+    std::array<float, MenuLayout::rows> focus{1};
+    size_t unlocked = 1;
+    void refreshProgress();
 
     void show();
     void performAction(int index);

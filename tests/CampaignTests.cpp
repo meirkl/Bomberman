@@ -13,7 +13,14 @@ static Outcome runUntilTransition(Simulation& game, Input input) {
 }
 
 int main() {
+    Simulation practice(1, 2015, RunMode::Practice);
+    assert(runUntilTransition(practice, {RIGHT}) == Outcome::Won);
+    assert(practice.state().stage == 1 && practice.step() == Outcome::Won);
+    Simulation resumed(2, 2015);
+    assert(resumed.state().score == 0 && resumed.state().lives == 3);
+    assert(runUntilTransition(resumed, {RIGHT}) == Outcome::Won);
     Simulation campaign;
+    assert(campaign.state().secondsLeft() == 360);
     assert(runUntilTransition(campaign, {RIGHT}) == Outcome::Advanced);
     assert(campaign.state().stage == 2 && campaign.state().secondsLeft() == 240);
     assert(runUntilTransition(campaign, {RIGHT}) == Outcome::Won);

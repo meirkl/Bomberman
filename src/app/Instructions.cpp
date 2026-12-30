@@ -19,7 +19,7 @@ const Entry pickups[] = {
     {SpriteId::Speed, "Speed", "Move faster through the maze."},
     {SpriteId::PassBoxes, "Brick pass", "Walk through breakable boxes."},
     {SpriteId::Heart, "Heart", "Recover a life, up to three."},
-    {SpriteId::Clock, "Ice cream", "Reset the clock to four minutes."},
+    {SpriteId::Clock, "Ice cream", "Restore the full stage timer."},
 };
 const Entry arena[] = {
     {SpriteId::Wall, "Solid walls", "Hide behind them to block flames."},

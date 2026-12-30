@@ -30,6 +30,32 @@ int main() {
         assert(scores.ranked(2, 4).size() == 1 && scores.ranked(2, 5).empty());
         assert(scores.ranked(0).empty());
     }
+    {
+        ScoreRepository scores(db, legacy);
+        assert(scores.records().empty());
+        scores.recordPractice("a", 90000, false);
+        scores.recordPractice("a", 200, true);
+        scores.recordPractice("a", 0, false);
+        scores.recordPractice("b", 0, false);
+        scores.clearCampaignStage("b");
+        scores.clearCampaignStage("b");
+        scores.clearCampaignStage("c");
+        scores.recordPractice("c", 400, true);
+        scores.clearCampaignStage("d");
+    }
+    {
+        ScoreRepository reopened(db, legacy);
+        auto records = reopened.records();
+        assert(records.size() == 4);
+        assert(records.at("a").practiceClear && records.at("a").practiceBest == 90000);
+        assert(!records.at("a").campaignClear);
+        assert(records.at("b").campaignClear && !records.at("b").practiceClear &&
+               records.at("b").practiceBest == 0);
+        assert(records.at("c").campaignClear && records.at("c").practiceClear &&
+               records.at("c").practiceBest == 400);
+        assert(!records.at("d").practiceBest);
+        assert(reopened.count() == 5 && reopened.ranked(1).front().points == 54100);
+    }
     assert(fs::file_size(legacy) == bytes);
     assert(ScoreRepository(dir / "new.db", dir / "missing").ranked(6).empty());
     if constexpr (sizeof(size_t) == 8) {

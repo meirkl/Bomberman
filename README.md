@@ -6,21 +6,48 @@ Double-click **Play Bomberman.command**. The launcher builds with C++23, runs th
 
 The game opens in a resizable macOS window. Use the native red, yellow and green buttons to close, minimize or expand it.
 
-Choose **Play** with the mouse or use ↑/↓ or W/S and Enter. Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
+Use the mouse or ↑/↓ or W/S and Enter to choose a mode.
 
-After a win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving. In High Score, use the arrow keys or mouse wheel to browse pages.
+- **Play Campaign** starts at stage 1. Clearing a stage permanently unlocks the next one.
+- **Continue** starts the highest unlocked stage with three lives and zero points. The number on the button shows where you will start. After winning you can return to stage 10.
+- **Level Select** opens all ten stages for practice. Click a map or use the arrow keys and Enter. Gold marks your start and red marks enemies. Esc returns to the map list. Finishing a practice game saves your local best for that map automatically, including game overs. Leaving early discards the attempt. Practice never unlocks Continue or adds leaderboard entries.
+
+Escape highlights Exit in the main menu and returns from Instructions or High Score. Use the arrow keys to move, X to drop a bomb, Space to pause or resume, and Esc to return to the menu. Clear the enemies and walk through the exit. A red pulse marks the last second of a fuse. A blue shield protects you for two seconds after respawning.
+
+After a campaign win or game over, enter up to 12 characters and press Enter or click Save Score. Press Esc to skip saving. In High Score, use the arrow keys or mouse wheel to browse pages.
 
 The stage map marks you in gold and enemies in red. The light frame shows the visible part of the level. Collected power-ups light up in the sidebar. The timer turns red for the final 30 seconds.
 
 Press **D** or **F3** in a level to toggle diagnostics. Cyan dots show reachable tiles, lines show planned routes, and gold squares mark immediate destinations. Orange marks a predicted blast. Red means a blast is due within one second. The overlay also shows hitboxes, frame rate, average frame time, enemy count and bomb count.
 
+## Campaign
+
+Clear all ten stages in order to win. The stage intro shows your progress and difficulty. When the clock runs out, reinforcements arrive. Ice cream restores the current stage’s full time.
+
+| Stage | Difficulty | Time | Enemies | What to watch for |
+| --- | --- | --- | ---: | --- |
+| 1 · Training Ground | Very Easy | 6:00 | 2 | Practice escaping your own blasts on a small board. |
+| 2 · First Steps | Easy | 5:00 | 6 | Clear boxes to reach wandering enemies. |
+| 3 · Open Garden | Easy | 5:00 | 6 | Use the wide paths between clusters of boxes to circle around enemies. |
+| 4 · The Maze | Easy+ | 4:30 | 7 | Watch for your first hunter at the far end of the maze. |
+| 5 · Box Works | Normal | 4:00 | 10 | Clear a retreat path before opening a lane to a hunter. |
+| 6 · Ambush Alley | Normal+ | 4:00 | 9 | Change direction to shake off enemies that aim ahead of you. |
+| 7 · The Keep | Hard | 4:00 | 10 | The first boss takes three separate hits. |
+| 8 · Crossroads | Hard | 4:00 | 12 | Open the four sectors one at a time to limit ambushes. |
+| 9 · Ghost Ring | Expert | 4:00 | 13 | A Pontan can cut through the boxes between rings. |
+| 10 · Twin Vaults | Master | 4:00 | 15 | Two bosses guard separate chambers. Leave room to retreat. |
+
+[The campaign file](Bomberman/assets/config/campaign.json) lists maps in play order and replaces the old `Text/files.txt` index. Each entry sets the intro name, difficulty label, enemy speed tier and timer in seconds. The first four stages use the slowest speed tier. The final three share tier 4 and vary the layout and enemy groups.
+
 ## Saved scores
 
-The first leaderboard visit or score save imports valid entries from `Bomberman/Text/score.txt` once. The original file stays intact. Future saves go to SQLite. Back up `scores.db` with the game closed.
+The first launch imports valid entries from `Bomberman/Text/score.txt` once. The original file stays intact. Future saves go to SQLite. Back up `scores.db` with the game closed.
 
 - macOS uses `~/Library/Application Support/Bomberman/scores.db`.
 - Windows uses `%LOCALAPPDATA%/Bomberman/scores.db`.
 - Linux uses `$XDG_DATA_HOME/Bomberman/scores.db`, defaulting to `~/.local/share/Bomberman/scores.db`.
+
+Campaign clears and practice records are stored by map filename in the same database, separately from named scores. They are shared by players on the same local account. Historical scores do not unlock maps.
 
 New scores include the stage reached, win or loss, and active simulation ticks (30 per second). Imported scores leave these fields empty. Ties keep their original save order.
 
@@ -49,6 +76,7 @@ New scores include the stage reached, win or loss, and active simulation ticks (
 | v2.5.2 | Flame tips and overlapping blast animations |
 | v2.6 | Typed resources and JSON definitions for sprites, animations and enemies |
 | v2.7 | Seeded simulation, timed escapes, selective route caches, active tiles, queued blasts, incremental minimap and SQLite paging |
+| v2.8 | Ten-stage campaign, level previews, practice records, Continue and twin-boss finale |
 
 The compiled executable is shared between branches in a checkout. **Rebuild after switching** to a Mac version. For example, from the repository root run
 
@@ -64,7 +92,7 @@ Barom wanders. Onil and Altair hunt. Every second Altair on a board guards a sid
 
 Tactical enemies avoid predicted blasts immediately. At tile centers, they compare travel time and body clearance against each blast deadline. They can wait for a flame to expire or take a longer path. When multiple blasts cross a tile, the planner conservatively treats the time between the first blast and the last flame as dangerous. A blocked route or short fuse can still trap an enemy. Ordinary wanderers and Master do not use the escape map.
 
-Edit [enemies.json](Bomberman/assets/config/enemies.json) to tune enemy behavior, points, health, speed and animation. The game reads the file when a session starts. Speed is measured in pixels per second. The stage increment is added for each stage after the first. The timeout wave uses code T.
+Edit [enemies.json](Bomberman/assets/config/enemies.json) to tune enemy behavior, points, health, speed and animation. The game reads the file when a session starts. Speed is measured in pixels per second. Enemy speed is `speed + perStage × (speedTier − 1)`. The timeout wave uses code T.
 
 ## Editing the artwork and animations
 

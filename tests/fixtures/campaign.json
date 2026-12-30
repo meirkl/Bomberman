@@ -1,0 +1,6 @@
+{
+  "stages": [
+    {"map": "Text/exit.txt", "name": "Start", "difficulty": "Easy", "speedTier": 1, "seconds": 360},
+    {"map": "Text/exit.txt", "name": "Finish", "difficulty": "Hard", "speedTier": 2, "seconds": 240}
+  ]
+}

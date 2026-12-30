@@ -1,7 +1,8 @@
 #include "core/Simulation.h"
 #include "gameplay/Collision.h"
 
-Simulation::Simulation(size_t stage, uint32_t seed) : initialSeed(seed), random(seed) {
+Simulation::Simulation(size_t stage, uint32_t seed, RunMode mode)
+    : mode(mode), initialSeed(seed), random(seed) {
     m_session.stage = stage;
     loadLevel();
 }
@@ -19,7 +20,7 @@ Outcome Simulation::step(Input input) {
         return Outcome::Restarted;
     }
     if (m_robot->levelCompleted()) {
-        if (m_session.stage == m_loader.count())
+        if (practicing() || m_session.stage == m_loader.count())
             return terminal = Outcome::Won;
         ++m_session.stage;
         loadLevel();
@@ -71,7 +72,7 @@ void Simulation::floodWithEnemies() {
     while (count-- && !options.empty()) {
         auto i = randomInt(random, 0, int(options.size()) - 1);
         m_enemies.push_back(
-            std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], m_session.stage));
+            std::make_unique<Enemies>(m_loader.timeoutEnemy(), options[i], stageInfo().speedTier));
         m_enemies.back()->navigation.random.seed(random());
         options[i] = options.back();
         options.pop_back();
@@ -82,7 +83,7 @@ void Simulation::loadLevel() {
     auto level = m_loader.load(m_session);
     if (!level)
         throw std::runtime_error(level.error());
-    m_session.beginStage();
+    m_session.beginStage(stageInfo().seconds);
     m_robot = std::move(level->player);
 
     m_enemies = std::move(level->enemies);
